@@ -392,8 +392,21 @@ export function FoodLogPage({
   toggleDayTypeRef.current = () => {
     const dateStr = formatDateForAPI(selectedDate);
     const newType = dayType === 'training' ? 'rest' : 'training';
+    // Write to localStorage immediately for fast UI
     localStorage.setItem(`baisics_daytype_${dateStr}`, newType);
     setDayType(newType);
+    // Persist to DB in background (best-effort, cross-device sync — JACKED only)
+    if (isPremium) {
+      fetch('/api/nutrition/day-type', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: dateStr, dayType: newType }),
+      }).then((res) => {
+        if (!res.ok) console.error('Failed to persist day-type override:', res.status);
+      }).catch((err) => {
+        console.error('Failed to persist day-type override:', err);
+      });
+    }
     // Re-fetch summary with new dayType (will read from localStorage)
     setTimeout(() => fetchSummary(), 0);
   };

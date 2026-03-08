@@ -163,27 +163,46 @@ export async function resolveNutritionTargets(
     foundPlan.restDayCarbs !== null &&
     foundPlan.restDayFat !== null
 
-  // Resolve day type: explicit override > workout detection > default to training
+  // Resolve day type with precedence:
+  // (1) client dayType param (fast UI, already passed in) → use immediately
+  // (2) DB override (cross-device persistence)
+  // (3) workout log auto-detect
+  // (4) default to 'training'
   let resolvedDayType: 'training' | 'rest' = dayType ?? 'training'
 
   if (hasRestDayTargets && !dayType) {
-    // Auto-detect based on whether user has a completed workout on this date
-    const startOfDay = targetDate
-    const endOfDay = new Date(targetDate.getTime() + 86400000) // +24h
-
-    const workoutOnDate = await prisma.workoutLog.findFirst({
+    // Check DB override first
+    const dbOverride = await prisma.nutritionDayOverride.findUnique({
       where: {
-        userId,
-        completedAt: {
-          not: null,
-          gte: startOfDay,
-          lt: endOfDay,
+        userId_date: {
+          userId,
+          date: targetDate,
         },
       },
-      select: { id: true },
+      select: { dayType: true },
     })
 
-    resolvedDayType = workoutOnDate ? 'training' : 'rest'
+    if (dbOverride && (dbOverride.dayType === 'training' || dbOverride.dayType === 'rest')) {
+      resolvedDayType = dbOverride.dayType
+    } else {
+      // Auto-detect based on whether user has a completed workout on this date
+      const startOfDay = targetDate
+      const endOfDay = new Date(targetDate.getTime() + 86400000) // +24h
+
+      const workoutOnDate = await prisma.workoutLog.findFirst({
+        where: {
+          userId,
+          completedAt: {
+            not: null,
+            gte: startOfDay,
+            lt: endOfDay,
+          },
+        },
+        select: { id: true },
+      })
+
+      resolvedDayType = workoutOnDate ? 'training' : 'rest'
+    }
   }
 
   // Build the plan targets — if rest day and rest columns exist, use rest values as main targets

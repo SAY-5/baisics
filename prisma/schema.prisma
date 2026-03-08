@@ -149,6 +149,9 @@ model User {
   // Gym Buddy (shared food library)
   buddyMemberships BuddyMembership[]
 
+  // Day-type overrides for macro cycling
+  nutritionDayOverrides NutritionDayOverride[]
+
   @@index([email])
   @@map("users")
 }
@@ -1159,4 +1162,19 @@ model BuddyMembership {
   @@unique([groupId, userId])
   @@index([userId])
   @@map("buddy_memberships")
+}
+
+// Server-persisted day-type overrides for macro cycling cross-device sync
+model NutritionDayOverride {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  date      DateTime @db.Date
+  dayType   String   @map("day_type") // "training" | "rest"
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@map("nutrition_day_overrides")
 }
