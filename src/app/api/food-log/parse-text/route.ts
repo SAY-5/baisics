@@ -14,6 +14,8 @@ type ParsedFood = {
   carbs: number;
   fat: number;
   confidence: 'high' | 'medium' | 'low';
+  isApproximate?: boolean;
+  source?: 'history' | 'ai';
 };
 
 type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK';
@@ -24,6 +26,115 @@ type ParseTextResponse = {
   isPreviousDayReference: boolean;
   detectedMeal?: MealType;
 };
+
+const QUANTITY_UNITS = 'oz|g|lb|kg|cup|cups|tbsp|tsp|ml|l|piece|pieces|slice|slices|serving|servings|scoop|scoops';
+const LEADING_QUANTITY_RE = new RegExp(`^\\d+(\\.\\d+)?\\s*(${QUANTITY_UNITS})s?\\s+`, 'i');
+const TRAILING_QUANTITY_RE = new RegExp(`\\s+\\d+(\\.\\d+)?\\s*(${QUANTITY_UNITS})s?\\s*$`, 'i');
+const LEADING_NUMBER_RE = /^\d+(\.\d+)?\s+/;
+
+type CandidateItem = { name: string; hasExplicitQuantity: boolean };
+
+// Extract candidate food names from free text.
+// Does NOT split on "and" to avoid fragmenting compound names (mac and cheese, etc.).
+// Skips items with explicit quantities — those need AI for accurate serving math.
+function extractCandidateItems(text: string): CandidateItem[] {
+  return text
+    .split(/,|;|\n|\+/)
+    .map(chunk => {
+      const trimmed = chunk.trim();
+      const hasExplicitQuantity = LEADING_QUANTITY_RE.test(trimmed) || LEADING_NUMBER_RE.test(trimmed);
+      const name = trimmed
+        .replace(LEADING_QUANTITY_RE, '')
+        .replace(LEADING_NUMBER_RE, '')
+        .replace(TRAILING_QUANTITY_RE, '')
+        .trim()
+        .toLowerCase();
+      return { name, hasExplicitQuantity };
+    })
+    .filter(item => item.name.length > 2)
+    .filter((item, i, arr) => arr.findIndex(x => x.name === item.name) === i);
+}
+
+// Detect meal type from text using simple regex (no AI needed).
+function detectMealFromText(text: string): MealType | undefined {
+  const lower = text.toLowerCase();
+  if (/for breakfast|this morning|\bbreakfast\b/.test(lower)) return 'BREAKFAST';
+  if (/for lunch|at lunch|\blunch\b/.test(lower)) return 'LUNCH';
+  if (/for dinner|tonight|for supper|\bdinner\b/.test(lower)) return 'DINNER';
+  if (/as a snack|snacking on|\bsnack\b/.test(lower)) return 'SNACK';
+  return undefined;
+}
+
+type HistoryMatch = {
+  candidateName: string;
+  name: string;
+  servingSize: number;
+  servingUnit: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+};
+
+// Match candidate names (without explicit quantities) against user's food history.
+// Queries all three sources in parallel, then resolves in priority order.
+// Uses one-directional contains match only (DB name contains candidate)
+// to avoid false positives like "egg" matching "eggplant".
+async function matchFromUserHistory(userId: string, candidates: string[]): Promise<HistoryMatch[]> {
+  if (candidates.length === 0) return [];
+
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+  // Fire all three queries in parallel
+  const [quickFoods, staples, recentLogs] = await Promise.all([
+    prisma.quickFood.findMany({
+      where: { userId, OR: candidates.map(c => ({ name: { contains: c, mode: 'insensitive' as const } })) },
+      orderBy: { usageCount: 'desc' },
+      take: 20,
+    }),
+    prisma.foodStaple.findMany({
+      where: { userId, OR: candidates.map(c => ({ name: { contains: c, mode: 'insensitive' as const } })) },
+      take: 20,
+    }),
+    prisma.foodLogEntry.findMany({
+      where: { userId, date: { gte: thirtyDaysAgo }, deletedAt: null, OR: candidates.map(c => ({ name: { contains: c, mode: 'insensitive' as const } })) },
+      orderBy: { date: 'desc' },
+      take: 30,
+    }),
+  ]);
+
+  const matches: HistoryMatch[] = [];
+  const matched = new Set<string>();
+
+  // Priority order: QuickFood > FoodStaple > recent FoodLogEntry
+  for (const candidate of candidates) {
+    if (matched.has(candidate)) continue;
+
+    // Only DB-name-contains-candidate (not the reverse) to prevent false positives
+    const qf = quickFoods.find(f => f.name.toLowerCase().includes(candidate));
+    if (qf) {
+      matches.push({ candidateName: candidate, name: qf.name, servingSize: qf.servingSize, servingUnit: qf.servingUnit, calories: qf.calories, protein: qf.protein, carbs: qf.carbs, fat: qf.fat });
+      matched.add(candidate);
+      continue;
+    }
+
+    const st = staples.find(f => f.name.toLowerCase().includes(candidate));
+    if (st) {
+      matches.push({ candidateName: candidate, name: st.name, servingSize: 1, servingUnit: 'serving', calories: st.calories, protein: st.protein, carbs: st.carbs, fat: st.fat });
+      matched.add(candidate);
+      continue;
+    }
+
+    const rl = recentLogs.find(f => f.name.toLowerCase().includes(candidate));
+    if (rl) {
+      matches.push({ candidateName: candidate, name: rl.name, servingSize: rl.servingSize, servingUnit: rl.servingUnit, calories: rl.calories, protein: rl.protein, carbs: rl.carbs, fat: rl.fat });
+      matched.add(candidate);
+    }
+  }
+
+  return matches;
+}
 
 // POST /api/food-log/parse-text - parses natural language food text
 export async function POST(request: NextRequest) {
@@ -126,6 +237,51 @@ export async function POST(request: NextRequest) {
       } satisfies ParseTextResponse);
     }
 
+    // History-first matching — check user's saved foods before hitting AI (#435)
+    // Only match items without explicit quantities (e.g. "chicken breast" not "12oz chicken")
+    // Items with quantities need AI for accurate serving math.
+    const candidateItems = extractCandidateItems(trimmedText);
+    const historyEligible = candidateItems.filter(item => !item.hasExplicitQuantity).map(item => item.name);
+    const quantityItems = candidateItems.filter(item => item.hasExplicitQuantity).map(item => item.name);
+
+    const historyMatches = historyEligible.length > 0
+      ? await matchFromUserHistory(session.user.id, historyEligible)
+      : [];
+
+    const matchedNames = new Set(historyMatches.map(m => m.candidateName));
+    const unmatchedHistoryEligible = historyEligible.filter(c => !matchedNames.has(c));
+    // Unmatched = items with quantities (always go to AI) + unmatched history-eligible items
+    const unmatchedCandidates = [...quantityItems, ...unmatchedHistoryEligible];
+
+    const historyFoods: ParsedFood[] = historyMatches.map(m => ({
+      name: m.name,
+      servingSize: m.servingSize,
+      servingUnit: m.servingUnit,
+      calories: m.calories,
+      protein: m.protein,
+      carbs: m.carbs,
+      fat: m.fat,
+      confidence: 'high' as const,
+      isApproximate: false,
+      source: 'history' as const,
+    }));
+
+    // If all candidates matched from history, skip AI entirely
+    if (historyMatches.length > 0 && unmatchedCandidates.length === 0) {
+      return NextResponse.json({
+        foods: historyFoods,
+        originalText: text,
+        isPreviousDayReference: false,
+        detectedMeal: detectMealFromText(trimmedText),
+      } satisfies ParseTextResponse);
+    }
+
+    // Build AI input — only pass unmatched candidates if we have history matches,
+    // otherwise pass the original text unchanged
+    const aiInputText = historyMatches.length > 0 && unmatchedCandidates.length > 0
+      ? unmatchedCandidates.join(', ')
+      : text.trim();
+
     // System/user prompt split to prevent prompt injection (#423)
     const systemPrompt = `Parse food logging text into structured food data. The user is logging food they ate.
 
@@ -177,7 +333,7 @@ If the text doesn't contain any food items, return: { "foods": [], "detectedMeal
       model: process.env.SONNET_MODEL || 'claude-sonnet-4-20250514',
       max_tokens: 1024,
       system: systemPrompt,
-      messages: [{ role: 'user', content: text.trim() }],
+      messages: [{ role: 'user', content: aiInputText }],
     });
 
     const textContent = message.content[0];
@@ -204,8 +360,8 @@ If the text doesn't contain any food items, return: { "foods": [], "detectedMeal
     }
 
     // Validate, clamp, and normalize response (#423)
-    // Cap at 30 items (food logging can include full-day entries, more than recipe's 15)
-    const foods: ParsedFood[] = (parsed.foods || []).slice(0, 30).map(food => ({
+    // Cap at 30 items total (history + AI combined)
+    const aiFoods: ParsedFood[] = (parsed.foods || []).map(food => ({
       name: String(food.name || 'Unknown food').slice(0, 100),
       servingSize: clamp(Number(food.servingSize) || 1, 0.01, 10000),
       servingUnit: String(food.servingUnit || 'serving').slice(0, 20),
@@ -216,7 +372,12 @@ If the text doesn't contain any food items, return: { "foods": [], "detectedMeal
       confidence: (['high', 'medium', 'low'].includes(food.confidence)
         ? food.confidence
         : 'medium') as 'high' | 'medium' | 'low',
+      isApproximate: true,
+      source: 'ai' as const,
     }));
+
+    // Merge history matches (first, higher confidence) with AI results
+    const foods: ParsedFood[] = [...historyFoods, ...aiFoods].slice(0, 30);
 
     // Warn if AI returned foods with all-zero macros
     const zeroMacroCount = foods.filter(
