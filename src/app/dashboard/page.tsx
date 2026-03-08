@@ -7,7 +7,8 @@ import { prisma } from '@/lib/prisma';
 import { matchTemplateToToolData, ToolSource } from '@/services/templateMatcher';
 import { cloneStaticTemplate } from '@/services/programClone';
 import { isEffectivelyPremium } from '@/lib/trial';
-import { Sparkles, LayoutGrid, Upload } from 'lucide-react';
+import { Sparkles, LayoutGrid, Upload, UtensilsCrossed, TrendingUp, ChevronRight } from 'lucide-react';
+import FreestyleWorkoutButton from './FreestyleWorkoutButton';
 
 export const metadata: Metadata = {
   title: 'Your Dashboard | baisics',
@@ -122,42 +123,147 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       redirect(`/hi?${fallbackParams.toString()}`);
     }
 
-    // No programs - show empty state with CTAs
+    // No programs — compelling empty state
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
-        <div className="max-w-md w-full text-center">
-          <h1 className="text-2xl font-bold text-[#0F172A] mb-2">
-            No active program
-          </h1>
-          <p className="text-[#475569] mb-8">
-            Get started by creating a personalized program or choosing from our templates.
-          </p>
+      <div className="min-h-screen bg-[#0F172A]">
+        {/* Top accent bar */}
+        <div className="h-1 bg-gradient-to-r from-[#FF6B6B] via-[#FF8E53] to-[#FF6B6B]" />
 
-          <div className="space-y-3">
-            <Link
-              href="/hi"
-              className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-[#FF6B6B] hover:bg-[#EF5350] text-white font-semibold rounded-lg transition-colors"
-            >
-              <Sparkles className="w-5 h-5" />
-              Create with AI
-            </Link>
+        <div className="max-w-5xl mx-auto px-4 py-16 sm:px-6">
 
-            <Link
-              href="/templates"
-              className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-white border border-[#0F172A] text-[#0F172A] hover:bg-gray-50 font-semibold rounded-lg transition-colors"
-            >
-              <LayoutGrid className="w-5 h-5" />
-              Browse Templates
-            </Link>
-
-            <Link
-              href="/create"
-              className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-white border border-[#0F172A] text-[#0F172A] hover:bg-gray-50 font-semibold rounded-lg transition-colors"
-            >
-              <Upload className="w-5 h-5" />
-              Import your own
-            </Link>
+          {/* Hero heading */}
+          <div className="text-center mb-14">
+            <p className="text-[#FF6B6B] font-mono text-xs uppercase tracking-widest mb-3">Welcome to baisics</p>
+            <h1 className="text-4xl sm:text-5xl font-extrabold text-white leading-tight">
+              Ready when you are.
+            </h1>
+            <p className="mt-4 text-lg text-[#94A3B8] max-w-xl mx-auto">
+              You don&apos;t need a program to start. Log food and track macros right now — or build your custom program in 2 minutes.
+            </p>
           </div>
+
+          {/* Two-column layout: Start now vs Build a program */}
+          <div className="grid lg:grid-cols-2 gap-6 mb-10">
+
+            {/* Left: Works right now, no program needed */}
+            <div className="bg-[#1E293B] rounded-2xl border border-[#334155] p-7">
+              <p className="font-mono text-xs text-[#FF6B6B] uppercase tracking-widest mb-4">No program needed</p>
+              <h2 className="text-xl font-bold text-white mb-5">Start tracking today</h2>
+
+              <div className="space-y-3 mb-7">
+                <Link
+                  href="/nutrition"
+                  className="flex items-center gap-4 p-4 bg-[#0F172A] rounded-xl border border-[#334155] hover:border-[#FF6B6B]/50 hover:bg-[#1E293B] transition-all group"
+                >
+                  <div className="w-10 h-10 bg-[#FF6B6B]/15 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <UtensilsCrossed className="w-5 h-5 text-[#FF6B6B]" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-white text-sm">Log Food & Macros</p>
+                    <p className="text-[#64748B] text-xs mt-0.5">Track calories, protein, carbs, fat — free forever</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[#475569] group-hover:text-[#FF6B6B] transition-colors flex-shrink-0" />
+                </Link>
+
+                <Link
+                  href="/nutrition"
+                  className="flex items-center gap-4 p-4 bg-[#0F172A] rounded-xl border border-[#334155] hover:border-[#FF6B6B]/50 hover:bg-[#1E293B] transition-all group"
+                >
+                  <div className="w-10 h-10 bg-[#FF6B6B]/15 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <TrendingUp className="w-5 h-5 text-[#FF6B6B]" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-white text-sm">See Your Nutrition History</p>
+                    <p className="text-[#64748B] text-xs mt-0.5">Weekly trends, macro breakdowns, streaks</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[#475569] group-hover:text-[#FF6B6B] transition-colors flex-shrink-0" />
+                </Link>
+
+                <FreestyleWorkoutButton />
+              </div>
+
+              {/* Mini dashboard preview — placeholder stats */}
+              <div className="rounded-xl bg-[#0F172A] border border-[#334155] p-4">
+                <p className="text-[#475569] font-mono text-[10px] uppercase tracking-wider mb-3">Your dashboard will look like this</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { label: 'Calories', value: '2,140', unit: 'kcal', color: '#FF6B6B' },
+                    { label: 'Protein', value: '164', unit: 'g', color: '#34D399' },
+                    { label: 'Workouts', value: '12', unit: 'this month', color: '#60A5FA' },
+                  ].map((stat) => (
+                    <div key={stat.label} className="text-center p-2 bg-[#1E293B] rounded-lg">
+                      <p className="font-bold text-lg" style={{ color: stat.color }}>{stat.value}</p>
+                      <p className="text-[10px] text-[#64748B]">{stat.unit}</p>
+                      <p className="text-[9px] text-[#475569] mt-0.5">{stat.label}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Build a program */}
+            <div className="bg-[#1E293B] rounded-2xl border border-[#334155] p-7 flex flex-col">
+              <p className="font-mono text-xs text-[#FF6B6B] uppercase tracking-widest mb-4">Get a custom program</p>
+              <h2 className="text-xl font-bold text-white mb-2">Built for you in 2 minutes</h2>
+              <p className="text-[#64748B] text-sm mb-6">
+                Tell us your schedule, goals, and equipment. We&apos;ll build a full program with workouts, progression, and macro targets — free.
+              </p>
+
+              {/* Primary CTA */}
+              <Link
+                href="/hi"
+                className="flex items-center justify-center gap-2.5 w-full py-4 px-5 bg-[#FF6B6B] hover:bg-[#EF5350] text-white font-bold rounded-xl transition-all shadow-lg shadow-[#FF6B6B]/25 hover:shadow-[#FF6B6B]/40 hover:-translate-y-0.5 mb-3"
+              >
+                <Sparkles className="w-5 h-5" />
+                Create with AI
+              </Link>
+
+              {/* Secondary CTAs */}
+              <div className="grid grid-cols-2 gap-3 mb-6">
+                <Link
+                  href="/templates"
+                  className="flex flex-col items-center gap-1.5 py-4 px-3 bg-[#0F172A] border border-[#334155] hover:border-[#94A3B8] text-white hover:bg-[#1E293B] font-medium rounded-xl transition-all text-center"
+                >
+                  <LayoutGrid className="w-5 h-5 text-[#94A3B8]" />
+                  <span className="text-sm">Browse Templates</span>
+                </Link>
+                <Link
+                  href="/create"
+                  className="flex flex-col items-center gap-1.5 py-4 px-3 bg-[#0F172A] border border-[#334155] hover:border-[#94A3B8] text-white hover:bg-[#1E293B] font-medium rounded-xl transition-all text-center"
+                >
+                  <Upload className="w-5 h-5 text-[#94A3B8]" />
+                  <span className="text-sm">Import Your Own</span>
+                </Link>
+              </div>
+
+              {/* What you get callout */}
+              <div className="mt-auto pt-4 border-t border-[#334155]">
+                <p className="text-[#475569] text-xs mb-3 font-mono uppercase tracking-wider">Your program includes</p>
+                <ul className="space-y-1.5">
+                  {[
+                    'Workouts with sets, reps & progression',
+                    'Macro & calorie targets for your goal',
+                    'Structured phases & deload weeks',
+                  ].map((item) => (
+                    <li key={item} className="flex items-center gap-2 text-sm text-[#94A3B8]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B6B] flex-shrink-0" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom strip: free tier assurance */}
+          <div className="text-center">
+            <p className="text-[#475569] text-sm">
+              Food logging and workout tracking are{' '}
+              <span className="text-[#FF6B6B] font-semibold">always free</span>
+              {' '}— no program required.
+            </p>
+          </div>
+
         </div>
       </div>
     );
@@ -171,4 +277,4 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   // Redirect to the latest program
   redirect(`/dashboard/${latestProgram.id}`);
-} 
+}

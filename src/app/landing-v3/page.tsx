@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { sendGTMEvent } from '@next/third-parties/google';
+import TestimonialScroller from '@/app/components/TestimonialScroller';
 
 // VERSION 3: Anti-Marketing Honest
 // Same design system (white/navy/coral) but with personality
@@ -262,7 +263,7 @@ export default function LandingPageV3() {
           <div className="absolute top-0 left-0 w-96 h-96 bg-[var(--color-coral)]/25 rounded-full blur-md"></div>
           <div className="absolute top-10 right-0 w-[32rem] h-[32rem] bg-[var(--color-navy)]/20 rounded-full blur-md"></div>
           <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-[var(--color-coral)]/20 rounded-full blur-md"></div>
-          
+
           <div className="max-w-3xl mx-auto text-center relative z-10">
             {/* Content container with subtle depth */}
             <div className="relative">
@@ -274,12 +275,12 @@ export default function LandingPageV3() {
               </h1>
               {/* Visual accent line - solid and prominent */}
               <div className="mt-8 flex items-center justify-center gap-2 animate-in stagger-2">
-                <div className="w-12 h-0.5 bg-[var(--color-gray-300)]"></div>
+                <div className="w-12 h-0.5 bg-[var(--color-gray-400)]"></div>
                 <div className="w-16 h-1 bg-[var(--color-coral)] rounded-full"></div>
-                <div className="w-12 h-0.5 bg-[var(--color-gray-300)]"></div>
+                <div className="w-12 h-0.5 bg-[var(--color-gray-400)]"></div>
               </div>
             </div>
-            
+
             <div className="mt-10 space-y-4">
               <p className="text-xl sm:text-2xl text-[var(--color-gray-700)] leading-relaxed font-semibold animate-in stagger-2">
                 Tell us where you&apos;re at. Tell us where you want to go. We&apos;ll build a custom program to get you there.
@@ -288,7 +289,7 @@ export default function LandingPageV3() {
                 No fitspos. No templates. No BS. Just a program built for you.
               </p>
             </div>
-            
+
             <div className="mt-14 flex flex-col sm:flex-row gap-5 justify-center items-center animate-in stagger-3">
               <button
                 onClick={() => handleGetStarted()}
@@ -600,12 +601,18 @@ export default function LandingPageV3() {
           </div>
         </section>
 
-        {/* Testimonials */}
-        <section className="py-20 px-6 bg-[var(--color-gray-50)]">
+        {/* Testimonials — Real People. Real Results. */}
+        <section className="py-20 px-6 bg-[var(--color-navy)]">
           <div className="max-w-6xl mx-auto">
             <div className="text-center mb-12">
-              <h2 className="text-3xl sm:text-4xl font-bold text-[var(--color-navy)]">Real People, Real Results</h2>
-              <p className="mt-3 text-lg text-[var(--color-gray-500)]">No actors. No stock photos. Just people who stopped overthinking and started training.</p>
+              <span className="font-mono text-xs text-[var(--color-coral)] uppercase tracking-widest">What members say</span>
+              <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-white">Real People. Real Results.</h2>
+              <p className="mt-3 text-lg text-[var(--color-gray-400)]">No actors. No stock photos. Just people who stopped overthinking and started training.</p>
+            </div>
+
+            {/* Featured scrolling testimonial */}
+            <div className="mb-12 max-w-2xl mx-auto bg-[var(--color-navy-light)] rounded-2xl p-8 border border-[var(--color-gray-600)]">
+              <TestimonialScroller autoScroll={true} interval={5000} />
             </div>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -638,32 +645,41 @@ export default function LandingPageV3() {
               ].map((testimonial, i) => (
                 <div
                   key={i}
-                  className="p-6 bg-white rounded-2xl border border-[var(--color-gray-200)] shadow-sm flex flex-col"
+                  className="p-6 bg-[var(--color-navy-light)] rounded-2xl border border-[var(--color-gray-600)] flex flex-col"
                 >
                   <div className="mb-4 text-[var(--color-coral)]">
                     <svg className="w-8 h-8 opacity-40" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" />
                     </svg>
                   </div>
-                  <p className="text-[var(--color-navy)] font-medium leading-relaxed flex-1">
+                  <p className="text-white font-medium leading-relaxed flex-1">
                     &ldquo;{testimonial.quote}&rdquo;
                   </p>
-                  <div className="mt-5 pt-4 border-t border-[var(--color-gray-100)] flex items-center justify-between">
-                    <span className="font-semibold text-sm text-[var(--color-navy)]">{testimonial.name}</span>
+                  <div className="mt-5 pt-4 border-t border-[var(--color-gray-600)] flex items-center justify-between">
+                    <span className="font-semibold text-sm text-white">{testimonial.name}</span>
                     <span className="font-mono text-xs text-[var(--color-coral)] uppercase tracking-wider">{testimonial.result}</span>
                   </div>
                 </div>
               ))}
             </div>
+
+            <div className="mt-12 text-center">
+              <button
+                onClick={() => handleGetStarted()}
+                className="px-10 py-4 text-base font-bold text-[var(--color-navy)] bg-white rounded-xl hover:bg-[var(--color-gray-100)] transition-all shadow-lg"
+              >
+                Join them — build your program free
+              </button>
+            </div>
           </div>
         </section>
 
         {/* Pricing */}
-        <section id="pricing" className="py-20 px-6 bg-[var(--color-navy)]">
+        <section id="pricing" className="py-20 px-6 bg-[var(--color-gray-50)]">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-12">
-              <h2 className="text-3xl sm:text-4xl font-bold text-white">Simple pricing</h2>
-              <p className="mt-3 text-lg text-[var(--color-gray-400)]">Free is actually free. Forever. No tricks.</p>
+              <h2 className="text-3xl sm:text-4xl font-bold text-[var(--color-navy)]">Simple pricing</h2>
+              <p className="mt-3 text-lg text-[var(--color-gray-500)]">Free is actually free. Forever. No tricks.</p>
             </div>
 
             <div className="grid md:grid-cols-3 gap-6">
@@ -672,8 +688,8 @@ export default function LandingPageV3() {
                   key={tier.name}
                   className={`p-6 rounded-2xl ${
                     tier.highlighted
-                      ? 'bg-white ring-2 ring-[var(--color-coral)]'
-                      : 'bg-[var(--color-navy-light)] border border-[var(--color-gray-600)]'
+                      ? 'bg-[var(--color-navy)] ring-2 ring-[var(--color-coral)]'
+                      : 'bg-white border border-[var(--color-gray-200)] shadow-sm'
                   }`}
                 >
                   {tier.highlighted && (
@@ -686,20 +702,20 @@ export default function LandingPageV3() {
                       14-DAY FREE TRIAL
                     </span>
                   )}
-                  <p className={`font-mono text-sm uppercase tracking-wider ${tier.highlighted ? 'text-[var(--color-gray-500)]' : 'text-[var(--color-gray-400)]'}`}>
+                  <p className={`font-mono text-sm uppercase tracking-wider ${tier.highlighted ? 'text-[var(--color-gray-400)]' : 'text-[var(--color-gray-500)]'}`}>
                     {tier.name}
                   </p>
-                  <p className={`text-4xl font-bold mt-2 ${tier.highlighted ? 'text-[var(--color-navy)]' : 'text-white'}`}>
+                  <p className={`text-4xl font-bold mt-2 ${tier.highlighted ? 'text-white' : 'text-[var(--color-navy)]'}`}>
                     {tier.price === 0 ? 'Free' : `$${tier.price}`}
                     {tier.price > 0 && <span className="text-lg font-normal text-[var(--color-gray-400)]">/{tier.period}</span>}
                   </p>
-                  <p className={`text-sm mt-2 ${tier.highlighted ? 'text-[var(--color-gray-500)]' : 'text-[var(--color-gray-400)]'}`}>
+                  <p className={`text-sm mt-2 ${tier.highlighted ? 'text-[var(--color-gray-400)]' : 'text-[var(--color-gray-500)]'}`}>
                     {tier.description}
                   </p>
 
                   <ul className="mt-6 space-y-3">
                     {tier.features.map((feature, i) => (
-                      <li key={i} className={`flex items-center gap-2 text-sm ${tier.highlighted ? 'text-[var(--color-gray-600)]' : 'text-[var(--color-gray-400)]'}`}>
+                      <li key={i} className={`flex items-center gap-2 text-sm ${tier.highlighted ? 'text-[var(--color-gray-400)]' : 'text-[var(--color-gray-600)]'}`}>
                         <svg className="w-4 h-4 text-[var(--color-coral)] flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                         </svg>
@@ -713,7 +729,7 @@ export default function LandingPageV3() {
                     className={`w-full mt-6 py-3 font-semibold rounded-xl transition-all ${
                       tier.highlighted
                         ? 'bg-[var(--color-coral)] text-white hover:bg-[var(--color-coral-dark)]'
-                        : 'bg-white text-[var(--color-navy)] hover:bg-[var(--color-gray-100)]'
+                        : 'bg-[var(--color-navy)] text-white hover:bg-[var(--color-navy-light)]'
                     }`}
                   >
                     {tier.name === 'Jacked' ? 'Try Jacked Free' : tier.cta}
