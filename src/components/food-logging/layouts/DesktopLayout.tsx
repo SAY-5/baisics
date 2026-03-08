@@ -104,6 +104,8 @@ export interface DesktopLayoutProps {
   customHeader?: ReactNode;
   leftSidebarExtra?: ReactNode;
   rightContentExtra?: ReactNode;
+  /** Optional quick check-in banner — rendered above meal sections when no entries logged */
+  quickCheckInBanner?: ReactNode;
 
   // Recipe sidebar refresh trigger
   recipeSidebarRefreshTrigger?: number;
@@ -172,6 +174,7 @@ export function DesktopLayout({
   customHeader,
   leftSidebarExtra,
   rightContentExtra,
+  quickCheckInBanner,
   recipeSidebarRefreshTrigger,
   staples,
   dailyTargets,
@@ -244,6 +247,9 @@ export function DesktopLayout({
                 onDayClick={onDayClick}
                 hasRestDayTargets={hasRestDayTargets}
               />
+
+              {/* Quick Check-in Banner — shown above meals when no entries yet */}
+              {quickCheckInBanner}
 
               {/* Suggestion Banner */}
               <SuggestionBanner

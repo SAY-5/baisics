@@ -109,6 +109,8 @@ export interface MobileLayoutProps {
   // Custom content slots
   customHeader?: ReactNode;
   customFooter?: ReactNode;
+  /** Optional quick check-in banner — rendered above meal sections when no entries logged */
+  quickCheckInBanner?: ReactNode;
 
   // Recipe sidebar refresh trigger
   recipeSidebarRefreshTrigger?: number;
@@ -171,6 +173,7 @@ export function MobileLayout({
   onSuggestionClick,
   customHeader,
   customFooter,
+  quickCheckInBanner,
   recipeSidebarRefreshTrigger,
   staples,
   dailyTargets,
@@ -298,6 +301,13 @@ export function MobileLayout({
               hasRestDayTargets={hasRestDayTargets}
             />
           </div>
+
+          {/* Quick Check-in Banner — shown above suggestion/meals when no entries yet */}
+          {quickCheckInBanner && (
+            <div className="px-4 pt-3">
+              {quickCheckInBanner}
+            </div>
+          )}
 
           {/* Suggestion Banner */}
           <div className="px-4 py-3">

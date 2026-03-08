@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, AlertCircle, X } from 'lucide-react';
 import { NutritionTargetsModal } from '@/components/nutrition/NutritionTargetsModal';
 import { UpgradeModal } from '@/components/UpgradeModal';
 import { DayTypePill } from './DayTypePill';
@@ -280,6 +280,16 @@ export function FoodLogPage({
   // Recipe sidebar refresh trigger
   const [recipeSidebarRefreshTrigger, setRecipeSidebarRefreshTrigger] = useState(0);
 
+  const [isQuickCheckInSaving, setIsQuickCheckInSaving] = useState(false);
+
+  // Persist check-in dismissed state in localStorage so banner doesn't reappear
+  // after navigation or page refresh for the same day.
+  const checkInDismissedKey = `baisics_checkin_dismissed_${formatDateForAPI(selectedDate)}`;
+  const [quickCheckInDismissed, setQuickCheckInDismissed] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(checkInDismissedKey) === 'true';
+  });
+
   // Staples
   const {
     staples: staplesBySlot,
@@ -324,6 +334,12 @@ export function FoodLogPage({
     }
     fetchPremiumStatus();
   }, []);
+
+  // When date changes, read dismissed state from localStorage for the new date
+  useEffect(() => {
+    const key = `baisics_checkin_dismissed_${formatDateForAPI(selectedDate)}`;
+    setQuickCheckInDismissed(localStorage.getItem(key) === 'true');
+  }, [selectedDate]);
 
   // Fetch entries for selected date
   const fetchEntries = useCallback(async () => {
@@ -1114,6 +1130,55 @@ export function FoodLogPage({
     }
   }, [managingSlot, fetchStaples]);
 
+  // Quick check-in handler - saves adherence note with 0 macros for selected date
+  const handleQuickCheckIn = useCallback(async (adherence: 'struggled' | 'on_track' | 'nailed_it') => {
+    setIsQuickCheckInSaving(true);
+
+    const adherenceNotes: Record<string, string> = {
+      struggled: 'Quick check-in: Struggled (~50% adherence)',
+      on_track: 'Quick check-in: On track (~80% adherence)',
+      nailed_it: 'Quick check-in: Nailed it (100% adherence)',
+    };
+
+    const adherenceLabels: Record<string, string> = {
+      struggled: 'Struggled',
+      on_track: 'On track',
+      nailed_it: 'Nailed it',
+    };
+
+    try {
+      const response = await fetch('/api/nutrition/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          date: formatDateForAPI(selectedDate),
+          protein: 0,
+          carbs: 0,
+          fats: 0,
+          calories: 0,
+          source: 'quick_checkin',
+          notes: adherenceNotes[adherence],
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to save quick check-in');
+      }
+
+      toast.success(`Logged: ${adherenceLabels[adherence]}`);
+      // Persist so banner doesn't reappear after navigation/refresh
+      localStorage.setItem(checkInDismissedKey, 'true');
+      setQuickCheckInDismissed(true);
+      // Refresh to reflect the new log state
+      await Promise.all([fetchEntries(), fetchSummary()]);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save check-in');
+    } finally {
+      setIsQuickCheckInSaving(false);
+    }
+  }, [selectedDate, fetchEntries, fetchSummary]);
+
   const isTodaySelected = selectedDate.toDateString() === new Date().toDateString();
 
   // Build macro totals and targets
@@ -1263,6 +1328,70 @@ export function FoodLogPage({
       </div>
     );
   }
+
+  // Determine whether to show quick check-in banner:
+  // - No entries logged yet for this date (entryCount === 0)
+  // - Not dismissed by user
+  // - Data has loaded (summary is not null)
+  const entryCount = summary?.totals.entryCount ?? 0;
+  const showQuickCheckInBanner = !quickCheckInDismissed && !isLoadingEntries && !isLoadingSummary && entryCount === 0;
+
+  // Quick check-in banner element — rendered inline in content areas of both layouts
+  const quickCheckInBanner = showQuickCheckInBanner ? (
+    <div className="mx-0 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+      <div className="flex items-center justify-between px-4 pt-3 pb-1">
+        <p className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wide">
+          Short on time?
+        </p>
+        <button
+          type="button"
+          onClick={() => { localStorage.setItem(checkInDismissedKey, 'true'); setQuickCheckInDismissed(true); }}
+          className="p-1 text-[#94A3B8] hover:text-[#475569] rounded-lg transition-colors"
+          aria-label="Dismiss quick check-in"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+      <div className="px-4 pb-3">
+        <p className="text-sm font-medium text-[#0F172A] mb-3">How did your nutrition go today?</p>
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => handleQuickCheckIn('struggled')}
+            disabled={isQuickCheckInSaving}
+            className="py-3 px-2 rounded-xl border border-[#E2E8F0] hover:border-amber-300 hover:bg-amber-50 active:scale-95 transition-all text-center disabled:opacity-50"
+          >
+            <div className="text-xl mb-1">😬</div>
+            <div className="text-xs font-semibold text-[#475569]">Struggled</div>
+            <div className="text-[10px] text-[#94A3B8]">~50%</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickCheckIn('on_track')}
+            disabled={isQuickCheckInSaving}
+            className="py-3 px-2 rounded-xl border border-[#E2E8F0] hover:border-[#FF6B6B] hover:bg-[#FFE5E5] active:scale-95 transition-all text-center disabled:opacity-50"
+          >
+            <div className="text-xl mb-1">👍</div>
+            <div className="text-xs font-semibold text-[#475569]">On track</div>
+            <div className="text-[10px] text-[#94A3B8]">~80%</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickCheckIn('nailed_it')}
+            disabled={isQuickCheckInSaving}
+            className="py-3 px-2 rounded-xl border border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50 active:scale-95 transition-all text-center disabled:opacity-50"
+          >
+            <div className="text-xl mb-1">✅</div>
+            <div className="text-xs font-semibold text-[#475569]">Nailed it</div>
+            <div className="text-[10px] text-[#94A3B8]">100%</div>
+          </button>
+        </div>
+        <p className="text-center text-[10px] text-[#94A3B8] mt-2">
+          Keeps your streak without logging every meal
+        </p>
+      </div>
+    </div>
+  ) : null;
 
   // Custom header with date navigation
   const customHeader = (
@@ -1434,6 +1563,7 @@ export function FoodLogPage({
               </div>
             </>
           ) : undefined}
+          quickCheckInBanner={quickCheckInBanner}
         />
       </div>
 
@@ -1488,6 +1618,7 @@ export function FoodLogPage({
           isDefaultTargets={isDefaultTargets}
           onEditTargets={() => setShowTargetsModal(true)}
           hasRestDayTargets={hasRestDayTargets}
+          quickCheckInBanner={quickCheckInBanner}
         />
       </div>
 
