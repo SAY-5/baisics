@@ -33,6 +33,7 @@ import { Week2CheckInModal } from '@/components/week2-checkin';
 import type { Week2CheckInData } from '@/app/api/programs/[programId]/week2-checkin/route';
 import { FirstWorkoutCelebration } from '@/components/first-workout';
 import { QuickLogButton } from '@/components/quick-log/QuickLogButton';
+import { SkipWorkoutButton } from '@/components/quick-log/SkipWorkoutButton';
 
 // Types for our API responses
 interface ProgramOverview {
@@ -1019,6 +1020,15 @@ function DashboardContent() {
                     >
                       {goingOffScript ? 'Starting...' : 'go off-script'}
                     </button>
+                  </p>
+                  <p className="text-center text-sm text-[#94A3B8] mt-1">
+                    or{' '}
+                    <SkipWorkoutButton
+                      workoutId={selectedWorkoutId!}
+                      workoutName={selectedWorkout.name}
+                      variant="link"
+                      onSuccess={() => router.refresh()}
+                    />
                   </p>
                 </>
               ) : (

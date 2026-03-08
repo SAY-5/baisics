@@ -31,6 +31,7 @@ export type AnalyticsEvent =
   // Workout events
   | "workout_started"
   | "workout_completed"
+  | "workout_skipped"
   | "first_workout_completed"
   // Engagement
   | "dashboard_viewed"

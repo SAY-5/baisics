@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
 import { updateStreak } from '@/lib/streaks';
 import { checkAndAwardMilestone } from '@/lib/milestone-service';
+import { trackEvent } from '@/lib/analytics';
 
 /**
  * Quick Log API - "I Did It" button
@@ -164,6 +165,140 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error('Error creating quick log:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+/**
+ * Skip Workout API
+ * PUT /api/workout-logs/quick-log
+ * Creates a WorkoutLog with status='skipped' — intentional, not a miss.
+ * Does NOT update streak (skipping is a deliberate choice, not a lapse).
+ * Does NOT advance the program counter.
+ */
+export async function PUT(request: Request) {
+  try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: 'User not authenticated' }, { status: 401 });
+    }
+    const userId = session.user?.id;
+    if (!userId) {
+      return NextResponse.json({ error: 'User ID not found' }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const { workoutId, reason } = body;
+
+    if (!workoutId) {
+      return NextResponse.json({ error: 'workoutId is required' }, { status: 400 });
+    }
+
+    // Get the workout to verify it exists and get its program
+    const workout = await prisma.workout.findUnique({
+      where: { id: workoutId },
+      include: {
+        workoutPlan: {
+          include: {
+            program: true,
+          },
+        },
+      },
+    });
+
+    if (!workout || !workout.workoutPlan?.program) {
+      return NextResponse.json({ error: 'Workout or program not found' }, { status: 404 });
+    }
+
+    // Ownership check — prevent skipping workouts from other users' programs
+    if (workout.workoutPlan.program.createdBy !== userId) {
+      return NextResponse.json({ error: 'Workout or program not found' }, { status: 404 });
+    }
+
+    const now = new Date();
+    const startOfDay = new Date(now);
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const endOfDay = new Date(now);
+    endOfDay.setUTCHours(23, 59, 59, 999);
+
+    // Block skipping an already-completed workout
+    const existingCompleted = await prisma.workoutLog.findFirst({
+      where: { userId, workoutId, status: 'completed', completedAt: { gte: startOfDay, lte: endOfDay } },
+    });
+    if (existingCompleted) {
+      return NextResponse.json({ error: 'Workout already completed today' }, { status: 409 });
+    }
+
+    // Check if already skipped today (prevent duplicates)
+    const existingSkip = await prisma.workoutLog.findFirst({
+      where: {
+        userId,
+        workoutId,
+        status: 'skipped',
+        startedAt: {
+          gte: startOfDay,
+          lte: endOfDay,
+        },
+      },
+      include: { workout: true },
+    });
+
+    if (existingSkip) {
+      return NextResponse.json({
+        success: true,
+        alreadySkipped: true,
+        workoutLog: {
+          id: existingSkip.id,
+          workoutId: existingSkip.workoutId,
+          workoutName: existingSkip.workout.name,
+          status: existingSkip.status,
+        },
+        message: 'Already skipped today.',
+      });
+    }
+
+    const notes = reason ? `Skipped: ${reason}` : 'Skipped by user';
+
+    // Create a skipped workout log
+    const workoutLog = await prisma.workoutLog.create({
+      data: {
+        userId,
+        workoutId,
+        programId: workout.workoutPlan.program.id,
+        status: 'skipped',
+        startedAt: now,
+        completedAt: null,
+        notes,
+      },
+      include: { workout: true },
+    });
+
+    // Track the skip event (non-blocking)
+    trackEvent({
+      category: 'workout',
+      event: 'workout_skipped',
+      userId,
+      metadata: {
+        workoutLogId: workoutLog.id,
+        workoutId,
+        programId: workout.workoutPlan.program.id,
+        reason: reason || null,
+      },
+    }).catch(() => {});
+
+    return NextResponse.json({
+      success: true,
+      workoutLog: {
+        id: workoutLog.id,
+        workoutId: workoutLog.workoutId,
+        workoutName: workoutLog.workout.name,
+        status: workoutLog.status,
+        skippedAt: workoutLog.startedAt,
+      },
+      message: "Workout skipped. Rest up \u2014 your program will be here when you're back.",
+    });
+  } catch (error) {
+    console.error('Error skipping workout:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

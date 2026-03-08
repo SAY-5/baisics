@@ -451,7 +451,7 @@ model WorkoutLog {
   programId      String    @map("program_id") @db.Uuid
   startedAt      DateTime  @default(now()) @map("started_at")
   completedAt    DateTime? @map("completed_at")
-  status         String    @default("in_progress") // in_progress, completed, abandoned
+  status         String    @default("in_progress") // in_progress, completed, abandoned, skipped
   notes          String?   @db.Text
   quickLog       Boolean   @default(false) @map("quick_log") // "I Did It" quick log without details
   quickLogExpiry DateTime? @map("quick_log_expiry") // 48h window to backfill details

@@ -175,7 +175,7 @@ export async function getWeeklySummaryData(
   const nextWorkoutData = await prisma.workout.findFirst({
     where: {
       workoutPlan: { programId },
-      workoutLogs: { none: {} },
+      workoutLogs: { none: { status: 'completed' } },
     },
     orderBy: { dayNumber: 'asc' },
     select: {
