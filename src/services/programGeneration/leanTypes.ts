@@ -44,6 +44,13 @@ export interface SlimNutrition {
   carbs: number;
   fats: number;
   notes?: string;         // User-specific notes only
+  // Rest-day targets (only present when macro cycling is enabled for premium users)
+  restDay?: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fats: number;
+  };
 }
 
 /**

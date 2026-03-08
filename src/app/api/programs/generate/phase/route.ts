@@ -10,7 +10,7 @@ import { ValidatedPhase } from '@/services/programGeneration/schema';
 import { sanitizeUserProfile, logSuspiciousInput } from '@/utils/security/promptSanitizer';
 import { generatePhaseLean } from '@/services/programGeneration/leanGeneration';
 import type { GeneratedPhase } from '@/services/programGeneration/types';
-import { canGenerateProgram, shouldResetGenerations } from '@/lib/user-tiers';
+import { canGenerateProgram, shouldResetGenerations, hasFeature } from '@/lib/user-tiers';
 import { isEffectivelyPremium } from '@/lib/trial';
 
 // Exercise category ordering
@@ -79,6 +79,7 @@ interface PhaseGenerationRequest {
   programId?: string; // For adding to existing program
   programName?: string; // For creating program on first phase
   programDescription?: string;
+  macroCycling?: boolean; // Client hint to request split training/rest macros
 }
 
 /**
@@ -233,6 +234,39 @@ export async function POST(request: Request) {
       }
     }
 
+    // Determine macro cycling eligibility (JACKED tier only)
+    let macroCycling = false;
+    const userForMacro = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { isPremium: true, trialStartedAt: true, trialEndsAt: true },
+    });
+    if (userForMacro) {
+      const effectivelyPremium = isEffectivelyPremium(userForMacro);
+      const tierAllows = hasFeature(effectivelyPremium, 'macroCycling');
+      if (tierAllows) {
+        // Enable if client requested it OR if the user already has rest-day targets set
+        if (body.macroCycling) {
+          macroCycling = true;
+        } else {
+          // Check for existing rest-day targets on any active nutrition plan
+          const existingCyclingPlan = await prisma.nutritionPlan.findFirst({
+            where: {
+              userId,
+              restDayCalories: { not: null },
+            },
+            select: { id: true },
+          });
+          if (existingCyclingPlan) {
+            macroCycling = true;
+          }
+        }
+      }
+    }
+
+    if (macroCycling) {
+      console.log(`[Phase ${phaseNumber}/${totalPhases}] Macro cycling enabled for user ${userId}`);
+    }
+
     // Generate phase using lean generation
     console.log(`[Phase ${phaseNumber}/${totalPhases}] Generating for user ${userId}`);
 
@@ -242,7 +276,9 @@ export async function POST(request: Request) {
       sanitizedProfile as UserProfile,
       phaseNumber,
       totalPhases,
-      previousPhasesFocus
+      previousPhasesFocus,
+      {},
+      macroCycling
     );
 
     if (!leanResult.success || !leanResult.phase) {
@@ -281,6 +317,52 @@ export async function POST(request: Request) {
 
     // Save phase to database
     await savePhaseToDatabase(phase, programId, userId);
+
+    // Save NutritionPlan for this phase (always; includes rest-day targets when macro cycling)
+    try {
+      const today = new Date();
+      const effectiveDate = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+
+      // End any existing nutrition plan for this program/phase
+      await prisma.nutritionPlan.updateMany({
+        where: { programId, phaseNumber, endDate: null },
+        data: { endDate: effectiveDate },
+      });
+
+      const restDay = macroCycling && leanResult.restDayNutrition
+        ? leanResult.restDayNutrition
+        : null;
+
+      await prisma.nutritionPlan.create({
+        data: {
+          userId,
+          programId,
+          phaseNumber,
+          dailyCalories: phase.nutrition.dailyCalories,
+          proteinGrams: phase.nutrition.macros.protein,
+          carbGrams: phase.nutrition.macros.carbs,
+          fatGrams: phase.nutrition.macros.fats,
+          ...(restDay
+            ? {
+                restDayCalories: restDay.calories,
+                restDayProtein: restDay.protein,
+                restDayCarbs: restDay.carbs,
+                restDayFat: restDay.fats,
+              }
+            : {}),
+          effectiveDate,
+        },
+      });
+
+      if (restDay) {
+        console.log(`[Phase ${phaseNumber}/${totalPhases}] Saved NutritionPlan with rest-day targets for program ${programId}`);
+      } else {
+        console.log(`[Phase ${phaseNumber}/${totalPhases}] Saved NutritionPlan for program ${programId}`);
+      }
+    } catch (nutritionError) {
+      // Non-critical: log but don't fail the phase generation
+      console.warn(`[Phase ${phaseNumber}/${totalPhases}] Failed to save NutritionPlan:`, nutritionError);
+    }
 
     // Increment generation counter on first phase (one program = one credit)
     if (phaseNumber === 1) {

@@ -159,7 +159,8 @@ export function buildLeanPhasePrompt(
   exerciseList: FilteredExerciseList,
   phaseNumber: number,
   totalPhases: number,
-  previousPhasesFocus?: string[]
+  previousPhasesFocus?: string[],
+  macroCycling?: boolean
 ): string {
   const daysPerWeek = profile.daysAvailable || 3;
   const sessionDuration = profile.timePerSession || 60;
@@ -181,6 +182,26 @@ export function buildLeanPhasePrompt(
   // Build injury/limitation context
   const injuryContext = buildInjuryContext(profile);
 
+  // Macro cycling section (premium users only)
+  const macroCyclingSection = macroCycling ? `
+MACRO CYCLING (PREMIUM):
+This user uses macro cycling — different targets for training vs rest days.
+Generate BOTH training day AND rest day targets.
+- Training days: higher carbs for workout fuel and recovery
+- Rest days: same protein, reduce carbs 20-30%, slight fat increase (~10-15%) to compensate
+The nutrition.restDay object is REQUIRED when macro cycling is enabled.` : '';
+
+  // Nutrition schema varies based on macro cycling
+  const nutritionSchema = macroCycling
+    ? `"nutrition": {
+    "calories": 2000,
+    "protein": 150,
+    "carbs": 200,
+    "fats": 70,
+    "restDay": { "calories": 1800, "protein": 150, "carbs": 140, "fats": 80 }
+  }`
+    : `"nutrition": { "calories": 2000, "protein": 150, "carbs": 200, "fats": 70 }`;
+
   return `Create phase ${phaseNumber} of ${totalPhases} for:
 
 CLIENT:
@@ -196,6 +217,7 @@ PHASE CONTEXT:
 - Focus: ${phaseFocus}
 ${previousPhasesFocus?.length ? `- Previous phases focused on: ${previousPhasesFocus.join(', ')}` : ''}
 ${profile.injuries?.length ? `- IMPORTANT: Avoid exercises that stress: ${profile.injuries.join(', ')}` : ''}
+${macroCyclingSection}
 
 ${exerciseListText}
 
@@ -213,6 +235,6 @@ Return JSON for this phase only:
       { "slug": "slug", "sets": 3, "reps": 10, "rpe": 7 }
     ]
   }],
-  "nutrition": { "calories": 2000, "protein": 150, "carbs": 200, "fats": 70 }
+  ${nutritionSchema}
 }`;
 }

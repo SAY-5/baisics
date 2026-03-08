@@ -229,6 +229,13 @@ function parseSlimPhase(text: string): SlimPhase {
 interface LeanPhaseResult {
   success: boolean;
   phase?: GeneratedPhase;
+  // Rest-day nutrition targets returned by AI when macro cycling is enabled
+  restDayNutrition?: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fats: number;
+  };
   error?: string;
   metadata: {
     generationTimeMs: number;
@@ -250,7 +257,8 @@ export async function generatePhaseLean(
   phaseNumber: number,
   totalPhases: number,
   previousPhasesFocus?: string[],
-  options: LeanGenerationOptions = {}
+  options: LeanGenerationOptions = {},
+  macroCycling?: boolean
 ): Promise<LeanPhaseResult> {
   const startTime = Date.now();
   const model = selectModel(profile, options.model || 'auto');
@@ -285,7 +293,7 @@ export async function generatePhaseLean(
     }
 
     // Step 2: Build lean phase prompt
-    const prompt = buildLeanPhasePrompt(profile, exerciseList, phaseNumber, totalPhases, previousPhasesFocus);
+    const prompt = buildLeanPhasePrompt(profile, exerciseList, phaseNumber, totalPhases, previousPhasesFocus, macroCycling);
 
     // Step 3: Call AI
     const aiStartTime = Date.now();
@@ -321,6 +329,7 @@ export async function generatePhaseLean(
     return {
       success: true,
       phase: fullPhase,
+      restDayNutrition: slimPhase.nutrition.restDay ?? undefined,
       metadata: {
         generationTimeMs: Date.now() - startTime,
         aiTimeMs,
