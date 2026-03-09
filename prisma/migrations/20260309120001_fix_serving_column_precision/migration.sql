@@ -1,8 +1,4 @@
--- Fix serving_unit_amount precision (overflow on pathological values)
--- Add serving_data_flagged for manual review of suspicious serving sizes
-
-ALTER TABLE "foods_off"
-  ALTER COLUMN "serving_unit_amount" TYPE DECIMAL(12, 3);
-
-ALTER TABLE "foods_off"
-  ADD COLUMN "serving_data_flagged" BOOLEAN NOT NULL DEFAULT FALSE;
+-- No-op: serving_unit_amount DECIMAL(12,3) and serving_data_flagged were
+-- already included in 20260309120000_add_serving_columns_to_foods_off.
+-- This migration is intentionally empty to preserve migration history.
+SELECT 1;

@@ -98,9 +98,9 @@ export function ServingSizeSelector({
     return {
       grams: Math.round(totalGrams),
       calories: Math.round(food.calories * m),
-      protein: Math.round(food.protein * m * 10) / 10,
-      carbs: Math.round(food.carbs * m * 10) / 10,
-      fat: Math.round(food.fat * m * 10) / 10,
+      protein: Math.round(food.protein * m),
+      carbs: Math.round(food.carbs * m),
+      fat: Math.round(food.fat * m),
       food,
     };
   }, [totalGrams, food]);

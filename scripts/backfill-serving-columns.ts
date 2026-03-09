@@ -261,17 +261,17 @@ async function main() {
   console.log(`  Skipped:  ${totalSkipped.toLocaleString()} (unparseable — serving_unit set to "unknown")`);
 
   // Flagged rows for manual review
-  const flagged = await prisma.$queryRaw<{ id: string; serving_size: string; serving_unit_amount: string }[]>`
-    SELECT id, serving_size, serving_unit_amount::text
+  const flagged = await prisma.$queryRaw<{ id: string; serving_size: string }[]>`
+    SELECT id, serving_size
     FROM foods_off
     WHERE serving_data_flagged = TRUE
-    ORDER BY serving_unit_amount DESC
+    ORDER BY id
     LIMIT 50
   `;
   if (flagged.length > 0) {
     console.log(`\n⚠️  Flagged for review (amount > ${MAX_REASONABLE_AMOUNT}):`);
     for (const r of flagged) {
-      console.log(`  [${r.id}]  "${r.serving_size}"  →  ${r.serving_unit_amount}`);
+      console.log(`  [${r.id}]  "${r.serving_size}"`);
     }
   }
 
