@@ -253,7 +253,7 @@ function DashboardContent() {
   const openModal = useCallback((modalName: 'upload' | 'compare' | 'share' | 'nutrition' | 'progress-share') => {
     // Upload redirects to dedicated import page
     if (modalName === 'upload') {
-      router.push('/import');
+      router.push('/create');
       return;
     }
 
@@ -287,7 +287,7 @@ function DashboardContent() {
     if (modalParam) {
       switch (modalParam) {
         case 'upload':
-          router.push('/import');
+          router.push('/create');
           break;
         case 'compare': setIsCompareModalOpen(true); break;
         case 'share': setIsShareModalOpen(true); break;
