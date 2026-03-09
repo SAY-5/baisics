@@ -85,14 +85,29 @@ export default function BaisicsVsMyFitnessPal() {
               <td className="px-4 py-3 text-sm">No - Manual logging only</td>
             </tr>
             <tr>
-              <td className="px-4 py-3 text-sm">Calorie/Food Tracking</td>
-              <td className="px-4 py-3 text-sm">Full manual logging + AI meal plans. USDA &amp; Open Food Facts (1.4M+ foods), fuzzy search, verified foods, community food creation</td>
-              <td className="px-4 py-3 text-sm">14M+ food database, barcode scanner</td>
+              <td className="px-4 py-3 text-sm">Food Logging</td>
+              <td className="px-4 py-3 text-sm">USDA &amp; Open Food Facts (1.4M+ foods), fuzzy search, verified foods, community food creation</td>
+              <td className="px-4 py-3 text-sm">14M+ user-submitted database</td>
+            </tr>
+            <tr>
+              <td className="px-4 py-3 text-sm">Food Data Quality</td>
+              <td className="px-4 py-3 text-sm">Verified foods prioritized, USDA-sourced</td>
+              <td className="px-4 py-3 text-sm">Crowd-sourced, accuracy varies</td>
+            </tr>
+            <tr>
+              <td className="px-4 py-3 text-sm">Recipe Parsing</td>
+              <td className="px-4 py-3 text-sm">Paste URL or plain-text recipes for instant macros</td>
+              <td className="px-4 py-3 text-sm">Manual ingredient-by-ingredient entry</td>
             </tr>
             <tr>
               <td className="px-4 py-3 text-sm">Barcode Scanner</td>
-              <td className="px-4 py-3 text-sm">No scanner, but verified foods with smart serving defaults reduce manual entry</td>
+              <td className="px-4 py-3 text-sm">No scanner — verified foods with smart defaults keep logging fast</td>
               <td className="px-4 py-3 text-sm">Yes - Scan packaged foods</td>
+            </tr>
+            <tr>
+              <td className="px-4 py-3 text-sm">Carb Cycling</td>
+              <td className="px-4 py-3 text-sm">Auto training/rest day macros (Jacked)</td>
+              <td className="px-4 py-3 text-sm">Manual macro goal switching</td>
             </tr>
             <tr>
               <td className="px-4 py-3 text-sm">Workout Programming</td>
@@ -145,25 +160,28 @@ export default function BaisicsVsMyFitnessPal() {
 
         <p className="mb-4">
           Baisics uses AI to generate complete, personalized workout and
-          nutrition programs. Instead of manually logging every food you eat,
-          Baisics creates meal plans with recipes and shopping lists based
-          on your goals.
+          nutrition programs. It also offers food logging with smart fuzzy
+          search and a verified food database, plus the ability to paste
+          any recipe for instant nutritional breakdowns.
         </p>
 
         <p className="mb-4">
-          The platform leads with workout programming - multi-week plans
-          with progressive overload built in. Nutrition is included as
-          AI-generated meal plans rather than a food diary.
+          The platform leads with workout programming — multi-week plans
+          with progressive overload built in. Nutrition includes both
+          food logging with verified data and AI-generated meal plans.
+          Jacked tier adds carb cycling with auto-calculated training
+          and rest day macros.
         </p>
 
         <h3 className="text-2xl font-semibold mt-6 mb-4">Baisics Strengths</h3>
         <BlogList items={[
           "AI-generated workout programs tailored to your goals",
-          "Full food logging with 1.4M+ foods from USDA & Open Food Facts, plus AI meal plans",
-          "Fuzzy search across multiple databases with verified foods and smart defaults",
+          "Food logging with 1.4M+ foods, fuzzy search, and verified USDA data",
+          "Paste any URL or recipe for instant nutritional breakdown",
+          "Carb cycling with auto training/rest day macros (Jacked tier)",
           "Combined workout + nutrition in one platform",
-          "Coach mode to create programs for clients",
-          "Tiered pricing: Fit at $10/month, Jacked at $5/month"
+          "Coach mode to create and assign programs to clients",
+          "Simple pricing: Free tier + $5/month for everything"
         ]} />
       </BlogSection>
 
@@ -189,9 +207,8 @@ export default function BaisicsVsMyFitnessPal() {
           planning.
         </p>
         <BlogList items={[
-          "Free (Starter): Custom workout program, nutrition & macro targets, exercise library, PDF export",
-          "Fit: $10/month - Workout logging, weekly check-ins, program auto-adjusts, progress charts, unlimited programs",
-          "Jacked: $5/month - Everything in Fit plus AI meal prep plans, progress photo analysis, exercise swap suggestions, priority generation"
+          "Free: AI program generation, workout tracking, nutrition logging with verified foods",
+          "Jacked: $5/month - Unlimited programs, carb cycling, AI meal plans, dietary filters, shopping lists, all features"
         ]} />
 
         <h3 className="text-2xl font-semibold mt-6 mb-4">Value Analysis</h3>
@@ -222,9 +239,9 @@ export default function BaisicsVsMyFitnessPal() {
           Open Food Facts databases (1.4M+ foods combined), plus AI-generated
           meal plans with recipes. Fuzzy search finds foods even with typos or
           partial names, verified foods come with smart serving defaults, and
-          users can create custom foods when needed. No barcode scanner, but
-          the unified multi-source search and verified food data keep logging
-          fast.
+          users can create custom foods or paste any recipe URL for instant
+          macro breakdowns. No barcode scanner, but the unified multi-source
+          search and verified food data keep logging fast.
         </p>
 
         <h3 className="text-2xl font-semibold mt-6 mb-4">Workout Programming</h3>
@@ -279,10 +296,10 @@ export default function BaisicsVsMyFitnessPal() {
         <h3 className="text-2xl font-semibold mt-6 mb-4">Choose Baisics If...</h3>
         <BlogList items={[
           "You want AI to build your workout programs",
-          "You want food logging plus AI meal plans in one app",
+          "You want food logging with verified data and AI meal plans in one app",
           "You're newer to training and need programming guidance",
           "You want workouts and nutrition designed together",
-          "You want verified foods with smart defaults for faster logging"
+          "You want carb cycling with auto training/rest day macros"
         ]} />
 
         <h3 className="text-2xl font-semibold mt-6 mb-4">The Bottom Line</h3>

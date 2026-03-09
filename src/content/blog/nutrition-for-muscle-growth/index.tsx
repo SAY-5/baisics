@@ -36,7 +36,9 @@ export default function NutritionForMuscleGrowth() {
       <p className="text-lg mb-6">
         The fitness industry has made muscle-building nutrition seem impossibly complex.
         Meal timing windows. Anabolic eating protocols. Nutrient periodization.
-        For most beginners, most of it doesn&apos;t matter yet.
+        Most of it doesn&apos;t matter for beginners. Some advanced strategies
+        like <Link href="/blog/carb-cycling-explained">carb cycling</Link> can
+        help experienced lifters, but the fundamentals come first.
       </p>
 
       <p className="mb-6">
