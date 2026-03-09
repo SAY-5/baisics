@@ -932,7 +932,7 @@ function DashboardContent() {
                         <button
                           onClick={goOffScript}
                           disabled={goingOffScript}
-                          className="text-[#FF6B6B] hover:underline font-medium disabled:opacity-50"
+                          className="text-[#64748B] hover:underline font-medium disabled:opacity-50"
                         >
                           {goingOffScript ? 'Starting...' : 'go off-script'}
                         </button>
@@ -1073,17 +1073,21 @@ function DashboardContent() {
                     </div>
                   </div>
 
-                  {/* Stats Row */}
+                  {/* Stats Row — streak hero, workouts secondary */}
                   <div className="flex gap-2">
-                    <div className="flex-1 bg-gray-50 rounded-lg p-2 text-center">
-                      <div className="text-base font-bold text-[#0F172A]">{weeklyCompleted}/{weeklyTarget}</div>
-                      <div className="text-[10px] text-gray-500">workouts</div>
+                    <div className="flex-[2] bg-orange-50 rounded-lg p-2 text-center border border-orange-100">
+                      <div className="text-lg font-bold text-[#0F172A] flex items-center justify-center gap-0.5">
+                        {streak.current} <span className="text-orange-500">🔥</span>
+                      </div>
+                      <div className="text-[10px] text-orange-600 font-medium">day streak</div>
                     </div>
                     <div className="flex-1 bg-gray-50 rounded-lg p-2 text-center">
-                      <div className="text-base font-bold text-[#0F172A] flex items-center justify-center gap-0.5">
-                        {streak.current} <span className="text-orange-500 text-sm">🔥</span>
+                      <div className="text-base font-bold text-[#0F172A]">
+                        {weeklyCompleted}/{weeklyTarget}
                       </div>
-                      <div className="text-[10px] text-gray-500">day streak</div>
+                      <div className="text-[10px] text-gray-500">
+                        {weeklyCompleted === 0 ? 'week starts now' : 'this week'}
+                      </div>
                     </div>
                   </div>
                   {trialActive && (

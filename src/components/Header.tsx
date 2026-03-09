@@ -5,7 +5,7 @@ import { useSession, signIn, signOut } from 'next-auth/react';
 import Image from 'next/image';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAppMode } from '@/contexts/AppModeContext';
 
 const COACH_NAV_LINKS = [
@@ -16,10 +16,10 @@ const COACH_NAV_LINKS = [
 
 const CONSUMER_NAV_LINKS = [
   { href: '/dashboard', label: 'Dashboard' },
-  { href: '/library', label: 'Library' },
   { href: '/program', label: 'My Program' },
   { href: '/nutrition', label: 'Nutrition' },
-  { href: '/pulse', label: 'Pulse' },
+  { href: '/library', label: 'Library' },
+  { href: '/pulse', label: 'Progress' },
   { href: '/blog', label: 'Blog' },
 ];
 
@@ -28,6 +28,7 @@ export default function Header() {
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { mode, isCoach, setMode } = useAppMode();
+  const pathname = usePathname();
 
   const navLinks = mode === 'coach' ? COACH_NAV_LINKS : CONSUMER_NAV_LINKS;
   const logoHref = session
@@ -86,15 +87,24 @@ export default function Header() {
 
                   {/* Desktop Navigation - Authenticated */}
                   <nav className="hidden md:flex items-center gap-6">
-                    {navLinks.map((link) => (
-                      <Link
-                        key={link.href}
-                        href={link.href}
-                        className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors"
-                      >
-                        {link.label}
-                      </Link>
-                    ))}
+                    {navLinks.map((link) => {
+                      const isActive = link.href === '/dashboard'
+                        ? pathname.startsWith('/dashboard')
+                        : pathname.startsWith(link.href);
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          className={`text-sm font-medium transition-colors ${
+                            isActive
+                              ? 'text-[#0F172A] font-semibold border-b-2 border-[#FF6B6B] pb-0.5'
+                              : 'text-[#475569] hover:text-[#0F172A]'
+                          }`}
+                        >
+                          {link.label}
+                        </Link>
+                      );
+                    })}
                   </nav>
 
                   {/* User Menu - Authenticated */}

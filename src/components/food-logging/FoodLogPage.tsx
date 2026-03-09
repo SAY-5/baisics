@@ -307,13 +307,6 @@ export function FoodLogPage({
   // Manage modal state
   const [managingSlot, setManagingSlot] = useState<MealType | null>(null);
 
-  // Day type localStorage helpers
-  const getDayTypeOverride = useCallback((dateStr: string): 'training' | 'rest' | null => {
-    if (typeof window === 'undefined') return null;
-    const val = localStorage.getItem(`baisics_daytype_${dateStr}`);
-    return val === 'training' || val === 'rest' ? val : null;
-  }, []);
-
   // toggleDayType placeholder — assigned after fetchSummary is defined
   const toggleDayTypeRef = React.useRef<() => void>(() => {});
 
@@ -360,16 +353,15 @@ export function FoodLogPage({
     }
   }, [selectedDate]);
 
-  // Fetch daily summary
-  const fetchSummary = useCallback(async () => {
+  // Fetch daily summary. Pass dayTypeHint when toggling so targets update immediately
+  // before the DB write completes; omit on page load so DB is always authoritative.
+  const fetchSummary = useCallback(async (dayTypeHint?: 'training' | 'rest') => {
     setIsLoadingSummary(true);
     try {
       const dateStr = formatDateForAPI(selectedDate);
-      const override = getDayTypeOverride(dateStr);
-      let url = `/api/food-log/daily-summary?date=${dateStr}`;
-      if (override) {
-        url += `&dayType=${override}`;
-      }
+      const url = dayTypeHint
+        ? `/api/food-log/daily-summary?date=${dateStr}&dayType=${dayTypeHint}`
+        : `/api/food-log/daily-summary?date=${dateStr}`;
       const response = await fetch(url);
       if (!response.ok) {
         const data = await response.json();
@@ -386,15 +378,13 @@ export function FoodLogPage({
     } finally {
       setIsLoadingSummary(false);
     }
-  }, [selectedDate, getDayTypeOverride]);
+  }, [selectedDate]);
 
   // Assign toggleDayType now that fetchSummary is available
   toggleDayTypeRef.current = () => {
     const dateStr = formatDateForAPI(selectedDate);
     const newType = dayType === 'training' ? 'rest' : 'training';
-    // Write to localStorage immediately for fast UI
-    localStorage.setItem(`baisics_daytype_${dateStr}`, newType);
-    setDayType(newType);
+    setDayType(newType); // optimistic UI
     // Persist to DB in background (best-effort, cross-device sync — JACKED only)
     if (isPremium) {
       fetch('/api/nutrition/day-type', {
@@ -407,8 +397,8 @@ export function FoodLogPage({
         console.error('Failed to persist day-type override:', err);
       });
     }
-    // Re-fetch summary with new dayType (will read from localStorage)
-    setTimeout(() => fetchSummary(), 0);
+    // Re-fetch summary with hint so targets update immediately while DB write is in-flight
+    setTimeout(() => fetchSummary(newType), 0);
   };
 
   // Fetch quick foods (only once on mount)

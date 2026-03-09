@@ -308,6 +308,7 @@ export default function ProgramPage() {
   const [hasChanges, setHasChanges] = useState(false);
   const [addExerciseWorkoutId, setAddExerciseWorkoutId] = useState<string | null>(null);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [isCoach, setIsCoach] = useState(false);
 
   // DnD sensors
   const sensors = useSensors(
@@ -348,6 +349,11 @@ export default function ProgramPage() {
     if (programId) {
       fetchProgram();
     }
+
+    fetch('/api/user')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (data?.isCoach) setIsCoach(true); })
+      .catch(() => {});
   }, [programId, router]);
 
   // Initialize editable state when entering edit mode
@@ -653,7 +659,7 @@ export default function ProgramPage() {
                 </>
               ) : (
                 <>
-                  {!program.isTemplate && (
+                  {isCoach && !program.isTemplate && (
                     <button
                       onClick={() => setShowTemplateModal(true)}
                       className="inline-flex items-center gap-2 px-4 py-2 text-sm text-[#64748B] hover:text-[#FF6B6B] transition-colors"
@@ -663,13 +669,13 @@ export default function ProgramPage() {
                       <span className="hidden sm:inline">Template</span>
                     </button>
                   )}
-                  {program.isTemplate && (
+                  {isCoach && program.isTemplate && (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#FF6B6B] bg-[#FFE5E5] rounded-full">
                       <BookmarkPlus className="w-3.5 h-3.5" />
                       Template
                     </span>
                   )}
-                  {session && (
+                  {isCoach && (
                     <AssignDropdown
                       programId={program.id}
                       programName={program.name}

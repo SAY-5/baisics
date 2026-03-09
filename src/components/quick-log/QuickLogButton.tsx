@@ -140,7 +140,7 @@ export function QuickLogButton({ workoutId, workoutName, variant = 'button', sho
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
               onClick={handleClick}
-              className="text-[#FF6B6B] hover:underline"
+              className="text-[#64748B] hover:underline"
               aria-label={`Quick log ${workoutName}`}
             >
               mark complete without tracking

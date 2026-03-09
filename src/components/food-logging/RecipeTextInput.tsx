@@ -112,7 +112,7 @@ export function RecipeTextInput({ onParsed }: RecipeTextInputProps) {
       </div>
 
       {isUrlMode && (
-        <div className="flex items-center gap-2 px-3 py-2 bg-[#FFF5F5] border border-[#FFD5D5] rounded-lg text-sm text-[#CC4444]">
+        <div className="flex items-center gap-2 px-3 py-2 bg-[#F0F9FF] border border-[#BAE6FD] rounded-lg text-sm text-[#0369A1]">
           <Link2 className="w-3.5 h-3.5 shrink-0" />
           <span>Recipe URL detected — we&apos;ll fetch and parse the ingredients for you.</span>
         </div>

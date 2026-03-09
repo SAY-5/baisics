@@ -335,7 +335,6 @@ export async function POST(request: Request) {
 
       await prisma.nutritionPlan.create({
         data: {
-          userId,
           programId,
           phaseNumber,
           dailyCalories: phase.nutrition.dailyCalories,
