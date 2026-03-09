@@ -514,7 +514,7 @@ export default function FoodLogServingPlayground() {
                   userId="playground"
                 />
                 <p className="mt-2 text-xs text-center" style={{ color: COLORS.gray400 }}>
-                  Real search — try "chicken", "oats", "twix"
+                  Real search — try &quot;chicken&quot;, &quot;oats&quot;, &quot;twix&quot;
                 </p>
               </motion.div>
             ) : (
