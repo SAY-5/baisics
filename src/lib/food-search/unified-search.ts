@@ -70,6 +70,7 @@ const SCORING = {
   queryWordInBrandOnly: 5,
   allWordsInNameBonus: 30,
   brandOnlyPenalty: -20,
+  brandExactTokenMatch: 70,  // query token exactly matches a brand word — user typed the brand
   quickFoodBoost: 200,
   verifiedBoost: 150,
   lowCaloriePenalty: -20,
@@ -80,6 +81,7 @@ function calculateRelevanceScore(food: UnifiedFoodResult, query: string): number
   const queryWords = queryLower.split(/\s+/).filter(Boolean);
   const nameLower = food.name.toLowerCase();
   const brandLower = (food.brand || '').toLowerCase();
+  const brandTokens = new Set(brandLower.split(/\s+/).filter(Boolean));
 
   let score = 0;
 
@@ -88,14 +90,21 @@ function calculateRelevanceScore(food: UnifiedFoodResult, query: string): number
 
   let nameMatches = 0;
   let brandOnlyMatches = 0;
+  let exactBrandTokenMatches = 0;
 
   for (const word of queryWords) {
     const inName = nameLower.includes(word);
+    const exactBrand = brandTokens.has(word);
     const inBrand = brandLower.includes(word);
 
     if (inName) {
       score += SCORING.queryWordInName;
       nameMatches++;
+    } else if (exactBrand) {
+      // Query word exactly matches a brand token — user clearly wants this brand
+      score += SCORING.brandExactTokenMatch;
+      exactBrandTokenMatches++;
+      brandOnlyMatches++;
     } else if (inBrand) {
       score += SCORING.queryWordInBrandOnly;
       brandOnlyMatches++;
@@ -107,7 +116,9 @@ function calculateRelevanceScore(food: UnifiedFoodResult, query: string): number
     score += Math.round(nameMatchRatio * SCORING.allWordsInNameBonus);
   }
 
-  if (nameMatches === 0 && brandOnlyMatches > 0) {
+  // Only penalize brand-only matches when there are NO exact brand token matches
+  // (prevents penalizing "kraft ranch" → Kraft Classic Ranch)
+  if (nameMatches === 0 && brandOnlyMatches > 0 && exactBrandTokenMatches === 0) {
     score += SCORING.brandOnlyPenalty;
   }
 
