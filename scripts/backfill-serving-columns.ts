@@ -46,7 +46,7 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 const APPLY = process.argv.includes('--apply');
-const BATCH_SIZE = 500;
+const BATCH_SIZE = 5000;
 
 // =============================================================================
 // PARSER
@@ -213,42 +213,40 @@ async function main() {
       }
     }
 
-    // Batch update parsed rows
+    // Bulk update parsed rows — one query for the whole batch
     if (updates.length > 0) {
-      for (const u of updates) {
-        if (u.flagged) {
-          // Don't store the suspicious amount — just flag it for manual review
-          await prisma.$executeRaw`
-            UPDATE foods_off
-            SET serving_label = ${u.label},
-                serving_unit = ${u.unit},
-                serving_unit_amount = NULL,
-                serving_data_flagged = TRUE
-            WHERE id = ${u.id}::uuid
-          `;
-        } else {
-          await prisma.$executeRaw`
-            UPDATE foods_off
-            SET serving_label = ${u.label},
-                serving_unit = ${u.unit},
-                serving_unit_amount = ${u.amount},
-                serving_data_flagged = FALSE
-            WHERE id = ${u.id}::uuid
-          `;
-        }
+      const params: (string | number | boolean | null)[] = [];
+      const valueRows: string[] = [];
+      for (let i = 0; i < updates.length; i++) {
+        const u = updates[i];
+        const p = i * 4;
+        valueRows.push(`($${p+1}::uuid, $${p+2}, $${p+3}, $${p+4}::decimal, TRUE)`);
+        params.push(
+          u.id,
+          u.label,
+          u.unit,
+          u.flagged ? null : u.amount,
+        );
       }
+      await prisma.$executeRawUnsafe(`
+        UPDATE foods_off AS f
+        SET serving_label        = v.label,
+            serving_unit         = v.unit,
+            serving_unit_amount  = v.amount,
+            serving_data_flagged = (v.amount IS NULL)
+        FROM (VALUES ${valueRows.join(',')}) AS v(id, label, unit, amount, _flag)
+        WHERE f.id = v.id
+      `, ...params);
       totalUpdated += updates.length;
     }
 
-    // Mark unparseable rows with a sentinel so we skip them next batch
+    // Bulk mark unparseable rows
     if (unparseable.length > 0) {
-      for (const id of unparseable) {
-        await prisma.$executeRaw`
-          UPDATE foods_off
-          SET serving_unit = 'unknown'
-          WHERE id = ${id}::uuid
-        `;
-      }
+      const placeholders = unparseable.map((_, i) => `$${i+1}::uuid`).join(',');
+      await prisma.$executeRawUnsafe(
+        `UPDATE foods_off SET serving_unit = 'unknown' WHERE id IN (${placeholders})`,
+        ...unparseable
+      );
       totalSkipped += unparseable.length;
     }
 
