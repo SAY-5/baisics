@@ -39,6 +39,16 @@ export interface UnifiedFoodResult {
   verifiedServingUnit?: string;
   /** Verified serving grams (e.g. 118 for a medium banana) */
   verifiedServingGrams?: number;
+  /**
+   * Structured serving data parsed from the raw serving_size string.
+   * Populated for OFF foods once the backfill has run.
+   * e.g. "1 portion (112 g)" → label="1 portion", unit="g", unitAmount=112
+   */
+  servingLabel?: string;
+  /** Unit from DB: "g", "oz", "ml" */
+  servingDbUnit?: string;
+  /** Amount in servingDbUnit (e.g. 112 for "1 portion (112 g)") */
+  servingDbUnitAmount?: number;
 }
 
 /** Options for unified search */
