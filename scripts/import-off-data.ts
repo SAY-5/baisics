@@ -66,6 +66,73 @@ interface OFFProduct {
   };
 }
 
+interface ParsedServing {
+  label: string | null;
+  unit: string;
+  amount: number;
+}
+
+const SUSPICIOUS_AMOUNT = 10_000;
+
+function parseServingSize(raw: string | null): ParsedServing | null {
+  if (!raw) return null;
+  const s = raw.trim();
+
+  // Strategy 1: parenthesised gram value — most reliable
+  const parenGrams = s.match(/^(.*?)\s*\(\s*(\d+(?:\.\d+)?)\s*g\s*\)/i);
+  if (parenGrams) {
+    const label = parenGrams[1].trim() || null;
+    const amount = parseFloat(parenGrams[2]);
+    if (amount > 0) return { label, unit: 'g', amount };
+  }
+
+  // Strategy 2: parenthesised oz value
+  const parenOz = s.match(/^(.*?)\s*\(\s*(\d+(?:\.\d+)?)\s*(?:fl\s*)?oz\s*\)/i);
+  if (parenOz) {
+    const label = parenOz[1].trim() || null;
+    const amount = parseFloat(parenOz[2]);
+    if (amount > 0) return { label, unit: 'oz', amount };
+  }
+
+  // Strategy 3: parenthesised ml value
+  const parenMl = s.match(/^(.*?)\s*\(\s*(\d+(?:\.\d+)?)\s*ml\s*\)/i);
+  if (parenMl) {
+    const label = parenMl[1].trim() || null;
+    const amount = parseFloat(parenMl[2]);
+    if (amount > 0) return { label, unit: 'ml', amount };
+  }
+
+  // Strategy 4: bare gram value at start
+  const bareGrams = s.match(/^(\d+(?:\.\d+)?)\s*g\b/i);
+  if (bareGrams) {
+    const amount = parseFloat(bareGrams[1]);
+    if (amount > 0) return { label: null, unit: 'g', amount };
+  }
+
+  // Strategy 5: bare oz
+  const bareOz = s.match(/^(\d+(?:\.\d+)?)\s*oz\b/i);
+  if (bareOz) {
+    const amount = parseFloat(bareOz[1]);
+    if (amount > 0) return { label: null, unit: 'oz', amount };
+  }
+
+  // Strategy 6: bare ml
+  const bareMl = s.match(/^(\d+(?:\.\d+)?)\s*ml\b/i);
+  if (bareMl) {
+    const amount = parseFloat(bareMl[1]);
+    if (amount > 0) return { label: null, unit: 'ml', amount };
+  }
+
+  // Strategy 7: gram value anywhere in the string
+  const anyGram = s.match(/(\d+(?:\.\d+)?)\s*gram/i);
+  if (anyGram) {
+    const amount = parseFloat(anyGram[1]);
+    if (amount > 0) return { label: null, unit: 'g', amount };
+  }
+
+  return null;
+}
+
 interface AcceptedRow {
   code: string;
   product_name: string;
@@ -75,6 +142,10 @@ interface AcceptedRow {
   carbs_per_100g: number | null;
   fat_per_100g: number | null;
   serving_size: string | null;
+  serving_label: string | null;
+  serving_unit: string | null;
+  serving_unit_amount: number | null;
+  serving_data_flagged: boolean;
 }
 
 function getBestName(product: OFFProduct): string | null {
@@ -141,15 +212,15 @@ async function flushBatch(batch: AcceptedRow[], dryRun: boolean): Promise<number
     return true;
   });
 
-  const COLS_PER_ROW = 8;
-  const params: (string | number | null)[] = [];
+  const COLS_PER_ROW = 12;
+  const params: (string | number | boolean | null)[] = [];
   const valueRows: string[] = [];
 
   for (let i = 0; i < deduped.length; i++) {
     const r = deduped[i];
     const p = i * COLS_PER_ROW;
     valueRows.push(
-      `(gen_random_uuid(), $${p+1}, $${p+2}, $${p+3}, $${p+4}, $${p+5}, $${p+6}, $${p+7}, $${p+8}, NOW())`
+      `(gen_random_uuid(), $${p+1}, $${p+2}, $${p+3}, $${p+4}, $${p+5}, $${p+6}, $${p+7}, $${p+8}, $${p+9}, $${p+10}, $${p+11}, $${p+12}, NOW())`
     );
     params.push(
       sanitize(r.code),
@@ -160,11 +231,15 @@ async function flushBatch(batch: AcceptedRow[], dryRun: boolean): Promise<number
       r.carbs_per_100g,
       r.fat_per_100g,
       r.serving_size ? sanitize(r.serving_size) : null,
+      r.serving_label ? sanitize(r.serving_label) : null,
+      r.serving_unit,
+      r.serving_unit_amount,
+      r.serving_data_flagged,
     );
   }
 
   const sql = `
-    INSERT INTO foods_off (id, code, product_name, brands, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, serving_size, imported_at)
+    INSERT INTO foods_off (id, code, product_name, brands, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, serving_size, serving_label, serving_unit, serving_unit_amount, serving_data_flagged, imported_at)
     VALUES ${valueRows.join(",\n")}
     ON CONFLICT (code) DO UPDATE SET
       product_name = EXCLUDED.product_name,
@@ -174,6 +249,10 @@ async function flushBatch(batch: AcceptedRow[], dryRun: boolean): Promise<number
       carbs_per_100g = EXCLUDED.carbs_per_100g,
       fat_per_100g = EXCLUDED.fat_per_100g,
       serving_size = EXCLUDED.serving_size,
+      serving_label = EXCLUDED.serving_label,
+      serving_unit = EXCLUDED.serving_unit,
+      serving_unit_amount = EXCLUDED.serving_unit_amount,
+      serving_data_flagged = EXCLUDED.serving_data_flagged,
       imported_at = EXCLUDED.imported_at
     WHERE foods_off.is_verified = false
   `;
@@ -287,6 +366,9 @@ async function importOFF(filePath: string, dryRun: boolean) {
 
     // Accept
     accepted++;
+    const servingRaw = product.serving_size?.trim() || null;
+    const parsed = parseServingSize(servingRaw);
+    const flagged = parsed !== null && parsed.amount >= SUSPICIOUS_AMOUNT;
     batch.push({
       code,
       product_name: bestName,
@@ -295,7 +377,11 @@ async function importOFF(filePath: string, dryRun: boolean) {
       protein_per_100g: macros.protein,
       carbs_per_100g: macros.carbs,
       fat_per_100g: macros.fat,
-      serving_size: product.serving_size?.trim() || null,
+      serving_size: servingRaw,
+      serving_label: parsed && !flagged ? parsed.label : null,
+      serving_unit: parsed && !flagged ? parsed.unit : null,
+      serving_unit_amount: parsed && !flagged ? parsed.amount : null,
+      serving_data_flagged: flagged,
     });
 
     // Flush batch
