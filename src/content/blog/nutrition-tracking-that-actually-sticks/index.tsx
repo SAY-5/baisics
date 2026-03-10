@@ -42,9 +42,8 @@ export default function NutritionTrackingThatActuallySticks() {
         <h2 className="text-3xl font-bold mb-4">The Three-Week Cliff</h2>
 
         <p className="mb-4">
-          Nutrition coaches and fitness researchers call it the three-week cliff: the point
-          at which the majority of people who start tracking abandon it. Week one is
-          exciting&mdash;you&apos;re learning things about your food that genuinely surprise
+          Most people hit a wall around week three. Week one is
+          exciting&mdash;you&apos;re learning things about your food that surprise
           you. Week two is productive&mdash;the habit is forming. Week three is where it
           falls apart.
         </p>
@@ -54,7 +53,7 @@ export default function NutritionTrackingThatActuallySticks() {
           ate out twice. You forgot to log lunch twice. You had a rough week and ate off-plan
           for three days straight. The app shows a streak of zero, a graph that looks like
           a disaster, and zero acknowledgment that you actually logged 16 out of 21 meals
-          correctly&mdash;which is genuinely excellent.
+          correctly&mdash;which is a perfectly solid week.
         </p>
 
         <p className="mb-4">
@@ -62,14 +61,14 @@ export default function NutritionTrackingThatActuallySticks() {
         </p>
 
         <BlogQuote>
-          The three-week cliff is not about discipline. It&apos;s about friction. Every
-          extra tap, every reset streak, every missing context clue is a small reason to
-          stop. Enough small reasons and you stop.
+          Quitting around week three is almost never about discipline. It&apos;s about
+          friction. Every extra tap, every reset streak, every missing context clue is a
+          small reason to stop. Enough small reasons and you stop.
         </BlogQuote>
 
         <p className="mb-4">
-          The solution isn&apos;t to try harder. It&apos;s to remove the friction points
-          one by one. This post walks through exactly what those friction points are and
+          The way out is not willpower&mdash;it&apos;s removing the friction points one
+          by one. This post walks through exactly what those friction points are and
           how a tracking system designed for real people handles each one.
         </p>
       </BlogSection>
@@ -80,7 +79,7 @@ export default function NutritionTrackingThatActuallySticks() {
         <p className="mb-4">
           MyFitnessPal deserves credit for what it built. The food database is enormous.
           The macro math is solid. For millions of people it was the first tool that made
-          calorie counting feel possible at all. That&apos;s genuinely valuable.
+          calorie counting feel possible at all. That matters.
         </p>
 
         <p className="mb-4">
@@ -193,7 +192,7 @@ export default function NutritionTrackingThatActuallySticks() {
 
         <p className="mb-4">
           If you meal prep&mdash;or even just cook at home with any regularity&mdash;logging
-          homemade recipes in most apps is a genuinely miserable experience. You have to
+          homemade recipes in most apps is a miserable experience. You have to
           enter every ingredient, calculate serving sizes, and repeat the whole process every
           time you make the same dish. People solve this by either not logging home-cooked
           meals (bad for accuracy) or switching to packaged food (bad for nutrition).
@@ -332,10 +331,9 @@ That's a legitimate data set. That's enough to learn from.`}
         <h2 className="text-3xl font-bold mb-4">What 3-6 Months of Consistent Tracking Actually Looks Like</h2>
 
         <p className="mb-4">
-          Nobody talks about this part. The goal of tracking isn&apos;t to keep logging
-          forever&mdash;it&apos;s to build a deep intuition about food that persists even
-          when you&apos;re not logging. Here&apos;s what you actually learn over a few
-          months of consistent tracking:
+          The goal of tracking isn&apos;t to keep logging forever&mdash;it&apos;s to build
+          a working intuition about food that persists even when you&apos;re not logging.
+          Here&apos;s what you actually learn over a few months of consistent tracking:
         </p>
 
         <p className="mb-4">
@@ -346,7 +344,7 @@ That's a legitimate data set. That's enough to learn from.`}
         </p>
 
         <p className="mb-4">
-          <strong>You identify your personal landmines.</strong> Most people have 2-3 foods
+          <strong>You find your trouble spots.</strong> Most people have 2-3 foods
           or situations that account for the majority of their unintended calories. Late-night
           snacking. Restaurant meals three times a week. Alcohol on weekends. Tracking makes
           these visible. Once they&apos;re visible, you can address them deliberately instead
@@ -398,7 +396,7 @@ That's a legitimate data set. That's enough to learn from.`}
         </p>
 
         <p className="mb-4">
-          What a well-designed app <em>can</em> do is remove every excuse. When logging takes
+          What a well-designed app <em>can</em> do is close off the exits. When logging takes
           30 seconds instead of 3 minutes, &quot;it takes too long&quot; stops being a reason
           to quit. When weekly adherence replaces daily streaks, one bad day stops being a
           reason to quit. When you can see your sleep and energy data alongside your macros,

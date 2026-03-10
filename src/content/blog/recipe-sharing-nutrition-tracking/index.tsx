@@ -26,12 +26,11 @@ export default function RecipeSharingNutritionTracking() {
       </p>
 
       <p className="mb-6">
-        This is the meal prep tracker&apos;s problem in a nutshell. Most people eat{' '}
-        <strong>15 to 20 meals on rotation</strong>. You&apos;re not inventing something new
-        every night. You&apos;re cycling through a reliable set of dinners that your household
-        actually eats. But most tracking apps treat every log as if it&apos;s the first time
-        you&apos;ve ever eaten that meal. The friction adds up fast, and eventually you just
-        stop logging.
+        Most people eat <strong>15 to 20 meals on rotation</strong>. You&apos;re not inventing
+        something new every night. You&apos;re cycling through a reliable set of dinners that
+        your household actually eats. But most tracking apps treat every log as if it&apos;s
+        the first time you&apos;ve ever eaten that meal. The logging adds up fast, and
+        eventually you just stop.
       </p>
 
       <p className="mb-6">
@@ -204,9 +203,9 @@ What you log:
         ]} />
 
         <p className="mt-4 mb-4">
-          This is the compounding benefit of building a food library early. The upfront
-          work is real but finite. The ongoing payoff is that logging becomes almost
-          automatic, which is what keeps you consistent long enough to see results.
+          Build the library once and you mostly stop thinking about it. The upfront
+          work takes a few weeks, but after that logging becomes almost automatic &mdash;
+          which is what keeps you consistent long enough to see results.
           Explore the{' '}
           <Link href="/blog/food-staples-quick-macro-tracking">food staples approach</Link>{' '}
           for similar logic applied to single ingredients.
@@ -217,24 +216,24 @@ What you log:
         <h2 className="text-3xl font-bold mb-4">Shared Meals: Logging the Same Dinner as Your Household</h2>
 
         <p className="mb-4">
-          Couples and families who cook together face a specific tracking wrinkle: you made
-          one meal, but multiple people need to log it. Ideally, neither person should have
-          to rebuild the recipe from scratch in their own account.
+          Say you and your partner both track macros, and you do most of the cooking.
+          Tonight it&apos;s sheet pan chicken and roasted vegetables. You&apos;ve already
+          saved the recipe in your library. Without sharing, your partner either has to
+          rebuild the whole thing in their own account or just skip logging it entirely.
+          Neither is great.
         </p>
 
         <p className="mb-4">
-          When a recipe is saved and shared, anyone in the household can log it directly
-          from the shared library. You cook the pasta, your partner can log it from their
-          account without having to find every ingredient themselves. Same recipe, same
-          macros, zero duplicate entry work.
+          When a recipe is saved to a shared library, your partner can log it directly
+          from their account &mdash; same recipe, same macros, their own serving size.
+          You made one meal, you did the logging work once, and both of you are covered.
         </p>
 
         <p className="mb-4">
-          This also means whoever does the cooking doesn&apos;t have to become the
-          designated macro-tracker for the whole household. Everyone pulls from the same
-          shared recipe library and logs their own portion. It&apos;s a small thing, but
-          it removes one of the common friction points that makes household nutrition
-          tracking fall apart.
+          The same logic applies to meal prep for a household. If you batch-cook lunches
+          for the week and a roommate or family member wants to eat them too, they can
+          log from the shared recipe instead of guessing or skipping. Whoever does the
+          cooking shouldn&apos;t have to become the designated macro-tracker for everyone else.
         </p>
       </BlogSection>
 
@@ -275,8 +274,7 @@ Rule of thumb for restaurant meals:
           The goal isn&apos;t perfect accuracy for every single meal. It&apos;s reasonable
           accuracy across the week. One imprecise restaurant log doesn&apos;t break anything
           as long as your home-cooked meals &mdash; the ones you control &mdash; are
-          logged accurately. Those home meals are exactly where your saved recipe library
-          does its best work.
+          logged accurately. That&apos;s where a solid recipe library pays off.
         </p>
       </BlogSection>
 
@@ -305,14 +303,11 @@ Rule of thumb for restaurant meals:
           takes 10 seconds, you don&apos;t think about whether to log it. You just do it.
         </p>
 
-        <BlogQuote>
-          The best tracking system is the one you actually use every day. That means the
-          one with the least friction, not the most features.
-        </BlogQuote>
-
         <p className="mb-4">
-          If you&apos;re new to macro tracking and want to understand the full picture
-          before diving into recipe libraries, start with{' '}
+          The apps people actually stick with aren&apos;t the ones with the most features.
+          They&apos;re the ones that make daily logging feel like nothing. If you&apos;re
+          new to macro tracking and want to understand the full picture before building
+          a recipe library, start with{' '}
           <Link href="/blog/how-to-track-macros">how to track macros</Link>. If you already
           have your targets set and want to build a sustainable cooking and prep system,
           the{' '}

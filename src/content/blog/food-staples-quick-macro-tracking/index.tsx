@@ -24,54 +24,48 @@ export default function FoodStaplesQuickMacroTracking() {
   return (
     <BlogPost frontmatter={frontmatter}>
       <p className="text-lg mb-6">
-        Here&apos;s why most people quit tracking macros: it&apos;s not because they lack motivation.
-        It&apos;s because logging the same chicken breast and Greek yogurt every single morning
-        for the fifteenth day in a row takes four minutes, and four minutes adds up to
-        something that feels like a chore. So they stop.
+        You&apos;ve logged the same chicken breast and Greek yogurt fifteen mornings in a
+        row. You know exactly what&apos;s in it. And yet your app makes you search for it
+        again, pick from five duplicate database entries, confirm the serving size&mdash;every
+        single time. Four minutes. It doesn&apos;t sound like much until it&apos;s the
+        reason you stop.
       </p>
 
       <p className="mb-6">
-        The tracking apps haven&apos;t solved this. MyFitnessPal makes you re-search
-        the same foods every day&mdash;scroll through duplicate database entries, pick the
-        right one, adjust the serving size, repeat. After a week of building a streak
+        MyFitnessPal hasn&apos;t solved this. After a week of building a streak
         you&apos;re proud of, life gets busy, you skip logging one day, then two, then
         you&apos;re done.
       </p>
 
       <p className="mb-6">
-        The solution isn&apos;t better willpower. It&apos;s a faster system. Specifically:
-        identify the 10-15 foods you eat on repeat, set them up once as staples, and
-        log them in a single tap from that point forward. Combined with saved recipes
-        and quick-add for restaurant meals, a full day of tracking takes under 2 minutes.
-        Here&apos;s how to build that system.
+        What actually works: identify the 10-15 foods you eat on repeat, set them up once
+        as staples, and log them in a single tap from that point forward. Combined with
+        saved recipes and quick-add for restaurant meals, a full day of tracking takes
+        under 2 minutes. Here&apos;s how to build that system.
       </p>
 
       <BlogSection>
         <h2 className="text-3xl font-bold mb-4">Why People Really Quit Tracking</h2>
 
         <p className="mb-4">
-          There&apos;s a common belief that tracking fails because people are perfectionist
-          about it&mdash;obsessing over every gram until it stops being sustainable. That
-          happens. But the more common failure mode is friction. Pure, boring, daily friction.
+          Sure, some people quit tracking because they obsess over every gram until it stops
+          being sustainable. That happens. But most people quit for a much less interesting
+          reason: the same four minutes of friction, every morning, for weeks on end.
         </p>
 
         <p className="mb-4">
           Think about your average morning. You eat roughly the same breakfast you&apos;ve
           eaten 40 of the last 60 days: oatmeal, or eggs, or Greek yogurt and fruit, or
-          a protein shake. You already know what&apos;s in it. But your tracking app
-          doesn&apos;t remember that. It makes you search for it again, verify you picked
-          the right database entry, confirm the serving size&mdash;every single morning.
+          a protein shake. You already know what&apos;s in it&mdash;but your tracking
+          app doesn&apos;t care. It makes you re-verify it every single time, as if
+          yesterday didn&apos;t happen.
         </p>
 
-        <BlogQuote>
-          The tracking itself isn&apos;t the problem. The repetition of setup is. Every
-          day you re-enter the same foods is a day you&apos;re solving a problem that should
-          have been solved once.
-        </BlogQuote>
-
         <p className="mb-4">
-          This is the specific gap that food staples are designed to close. You do the
-          setup work once. Then it&apos;s just tapping items that are already there.
+          The tracking itself isn&apos;t the problem. The repetition of setup is. Every
+          day you re-enter the same foods is a day you&apos;re solving a problem that
+          should have been solved once. That&apos;s the specific gap food staples close:
+          you do the setup work once, then it&apos;s just tapping items that are already there.
         </p>
       </BlogSection>
 
@@ -342,29 +336,27 @@ Option B: Track ~80% accurately for 3 months
           or skipped without breaking the streak.
         </p>
 
+        <BlogQuote>
+          After three months of logging your oatmeal every morning, you stop needing to
+          log it. You just know. That&apos;s the actual endgame&mdash;building enough
+          nutritional intuition that the app becomes optional. Sporadic perfection never
+          gets you there.
+        </BlogQuote>
+
         <p className="mb-4">
-          Over time, you also build an intuitive understanding of the foods you eat
-          most. After three months of logging your oatmeal every morning, you know
-          exactly what&apos;s in it without looking. That nutritional literacy carries
-          over even when you&apos;re not actively tracking. For a broader view of how
-          this fits into long-term nutrition habits, see our{' '}
+          That nutritional literacy carries over even when you&apos;re not actively
+          tracking. For a broader view of how this fits into long-term nutrition habits,
+          see our{' '}
           <Link href="/blog/how-to-track-macros">full guide to tracking macros</Link>.
         </p>
-
-        <BlogQuote>
-          The goal of tracking isn&apos;t to maintain a perfect log forever. It&apos;s
-          to understand what you&apos;re eating well enough to make good decisions
-          automatically. Consistent 80% tracking gets you there. Sporadic perfection
-          doesn&apos;t.
-        </BlogQuote>
       </BlogSection>
 
       <BlogSection>
         <h2 className="text-3xl font-bold mb-4">The Complete Setup Checklist</h2>
 
         <p className="mb-4">
-          Do this once. Spend 10-15 minutes setting it up properly and the system
-          runs itself after that.
+          If you want to run through the whole thing in one sitting, here&apos;s the
+          sequence. Takes 10-15 minutes, and then you&apos;re done indefinitely.
         </p>
 
         <BlogList items={[

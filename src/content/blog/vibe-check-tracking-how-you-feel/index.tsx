@@ -78,10 +78,10 @@ export default function VibeCheckTrackingHowYouFeel() {
         </p>
 
         <BlogQuote>
-          You are not a calorimeter. You&apos;re a human being with a nervous system,
-          hormones, a sleep cycle, and a life outside the gym. Tracking only food is
-          like diagnosing a car problem by checking the fuel gauge and ignoring the
-          engine light.
+          Food doesn&apos;t get processed in a vacuum. What you ate today is being
+          metabolized by a body that&apos;s also managing last night&apos;s sleep debt,
+          this week&apos;s stress load, and soreness from workouts it&apos;s still
+          recovering from. Track only the food and you&apos;re missing most of the story.
         </BlogQuote>
       </BlogSection>
 
@@ -89,72 +89,46 @@ export default function VibeCheckTrackingHowYouFeel() {
         <h2 className="text-3xl font-bold mb-4">The Data You&apos;re Missing</h2>
 
         <p className="mb-4">
-          Here&apos;s a quick breakdown of how the &ldquo;non-food&rdquo; variables
-          interact with your nutrition and progress&mdash;and why they matter enough
-          to track.
-        </p>
-
-        <h3 className="text-xl font-semibold mt-6 mb-2">Sleep Hours + Quality</h3>
-
-        <p className="mb-4">
-          This one is probably the most underestimated. Poor sleep drives up ghrelin
-          (the hunger hormone) and suppresses leptin (the satiety hormone). Translation:
-          after a bad night, you are biologically hungrier, less full from the same
-          amount of food, and more drawn to calorie-dense options. Studies show sleep-deprived
-          people eat an average of 300-500 extra calories per day&mdash;not because
-          they lack willpower, but because their hormones are telling them to.
+          Here&apos;s how the &ldquo;non-food&rdquo; variables actually interact
+          with your nutrition and progress&mdash;and why they matter enough to track.
         </p>
 
         <p className="mb-4">
-          Beyond cravings, poor sleep tanks recovery. You can read more about this
-          in our{' '}
-          <Link href="/blog/sleep-and-muscle-growth">guide to sleep and muscle growth</Link>,
-          but the short version: the majority of muscle protein synthesis happens
-          during sleep. Shortchange sleep, and your training essentially doesn&apos;t
-          stick.
-        </p>
-
-        <h3 className="text-xl font-semibold mt-6 mb-2">Stress Level</h3>
-
-        <p className="mb-4">
-          Chronic stress elevates cortisol. Elevated cortisol promotes fat storage
-          (especially around the midsection), increases water retention, and breaks
-          down muscle tissue. If you&apos;re going through a hard stretch at work or
-          in your personal life, your body may genuinely be holding onto weight
-          regardless of what the calorie math says.
+          Start with sleep. Bad sleep makes you hungrier&mdash;not hungry-in-your-head,
+          physically hungrier&mdash;and less satisfied from the same food. Studies show
+          sleep-deprived people eat an average of 300&ndash;500 extra calories per
+          day, not because they lack willpower, but because their body is literally
+          asking for more. Beyond cravings, poor sleep tanks recovery. The majority of
+          muscle protein synthesis happens during sleep. Shortchange it and your
+          training essentially doesn&apos;t stick. More in our{' '}
+          <Link href="/blog/sleep-and-muscle-growth">guide to sleep and muscle growth</Link>.
         </p>
 
         <p className="mb-4">
-          This isn&apos;t an excuse&mdash;it&apos;s data. If you know your stress
-          has been an 8 out of 10 for three weeks straight, you can factor that
-          into what you&apos;re seeing on the scale instead of spiraling into
-          &ldquo;why isn&apos;t this working.&rdquo;
-        </p>
-
-        <h3 className="text-xl font-semibold mt-6 mb-2">Soreness + Recovery Readiness</h3>
-
-        <p className="mb-4">
-          Training sore muscles causes inflammation, and inflammation causes temporary
-          water retention. You might be leaning out perfectly while the scale shows
-          a two-pound increase because you crushed leg day twice this week and your
-          quads are still screaming.
+          Stress is the other big one. Chronic stress elevates cortisol, which promotes
+          fat storage (especially around the midsection), increases water retention,
+          and breaks down muscle tissue. If you&apos;ve been grinding through a hard
+          stretch at work or in your personal life, that explains a lot. Naming it
+          matters&mdash;if you know your stress has been an 8 out of 10 for three
+          weeks straight, you can read the scale in that context instead of spiraling
+          into &ldquo;why isn&apos;t this working.&rdquo;
         </p>
 
         <p className="mb-4">
-          Tracking soreness and recovery readiness lets you separate training adaptation
-          from actual fat loss stalls. It also helps you catch overreaching before it
-          becomes injury. More on this in our{' '}
+          Soreness is sneaky. Training inflamed muscles causes temporary water retention,
+          so you might be leaning out perfectly while the scale shows a two-pound
+          increase because you crushed leg day twice this week and your quads are still
+          screaming. Tracking soreness and recovery readiness lets you separate training
+          adaptation from actual fat loss stalls&mdash;and helps you catch overreaching
+          before it becomes injury. More in our{' '}
           <Link href="/blog/recovery-and-rest-guide">recovery and rest guide</Link>.
         </p>
 
-        <h3 className="text-xl font-semibold mt-6 mb-2">Energy Level</h3>
-
         <p className="mb-4">
-          Low energy is almost always a signal. It might be under-eating, poor sleep,
-          too much training volume, or a combination of all three. But you can&apos;t
-          see the pattern without tracking it. Energy level logged once a week is a
-          leading indicator&mdash;it often shifts before the scale or your physique
-          shows any changes.
+          Energy is a leading indicator. It almost always signals something&mdash;under-eating,
+          poor sleep, too much training volume, or all three&mdash;and it often shifts
+          before the scale or your physique shows any changes. You can&apos;t see the
+          pattern without tracking it.
         </p>
       </BlogSection>
 
@@ -277,34 +251,10 @@ Other
       </BlogSection>
 
       <BlogSection>
-        <h2 className="text-3xl font-bold mb-4">For Coached Users: Shared Data That Actually Helps</h2>
-
-        <p className="mb-4">
-          If you&apos;re working with a coach through Baisics, the check-in data does
-          something even more powerful&mdash;it gives your coach the context they need
-          to actually help you.
-        </p>
-
-        <p className="mb-4">
-          Without wellbeing data, a coach sees: &ldquo;weight stalled for three weeks,
-          food log looks fine.&rdquo; With wellbeing data, they see: &ldquo;weight
-          stalled for three weeks, sleep quality has been 4/10, stress has been 8/10,
-          recovery is consistently rated low.&rdquo; Those two situations call for
-          completely different responses. The first might mean adjusting calories.
-          The second almost certainly means adjusting life, not just the plan.
-        </p>
-
-        <p className="mb-4">
-          This is the difference between a coach guessing and a coach knowing. The
-          check-in is the mechanism that makes coaching actually work at a distance.
-        </p>
-      </BlogSection>
-
-      <BlogSection>
         <h2 className="text-3xl font-bold mb-4">The Psychological Benefit of Naming How You Feel</h2>
 
         <p className="mb-4">
-          There&apos;s a subtler benefit to the check-in that doesn&apos;t show up
+          There&apos;s another benefit to the check-in that doesn&apos;t show up
           in any chart: the act of naming your state.
         </p>
 
@@ -332,6 +282,16 @@ Other
           derails you, what helps you recover, what conditions make success
           feel inevitable instead of hard.
         </BlogQuote>
+
+        <p className="mt-4 mb-4">
+          If you work with a coach, the check-in data does something extra: it gives
+          them the context they actually need. Without it, they see &ldquo;weight
+          stalled for three weeks, food log looks fine.&rdquo; With it, they see
+          &ldquo;weight stalled for three weeks, sleep quality has been 4/10, stress
+          has been 8/10, recovery consistently rated low.&rdquo; Those situations call
+          for completely different responses. The first might mean adjusting calories.
+          The second almost certainly means adjusting life, not just the plan.
+        </p>
       </BlogSection>
 
       <BlogSection>

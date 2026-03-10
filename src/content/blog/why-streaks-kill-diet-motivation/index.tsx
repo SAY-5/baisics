@@ -51,7 +51,7 @@ export default function WhyStreaksKillDietMotivation() {
           Streaks aren&apos;t a bad idea in a vacuum. The psychology behind them is real:
           seeing a growing number creates momentum, and the fear of breaking a streak
           can push you to log on days you&apos;d otherwise skip. This is called{' '}
-          <em>loss aversion</em>&mdash;we&apos;re more motivated to avoid losing something
+          <em>loss aversion</em>: we&apos;re more motivated to avoid losing something
           we have than to gain something we don&apos;t.
         </p>
 
@@ -62,13 +62,11 @@ export default function WhyStreaksKillDietMotivation() {
         </p>
 
         <p className="mb-4">
-          But here&apos;s what the research on habit formation actually shows: the path
-          to long-term behavior change is not maintaining a perfect record&mdash;it&apos;s
-          recovering quickly from misses. A 2010 study in the European Journal of Social
-          Psychology found that missing one day had{' '}
-          <em>no meaningful impact</em> on long-term habit formation. The people who built
-          lasting habits weren&apos;t the ones who never missed. They were the ones who
-          didn&apos;t catastrophize when they did.
+          But research on habit formation consistently shows that the path to long-term
+          behavior change is not maintaining a perfect record. It&apos;s recovering
+          quickly from misses. Missing one day has no meaningful impact on whether a
+          habit sticks. The people who build lasting habits aren&apos;t the ones who
+          never miss. They&apos;re the ones who don&apos;t catastrophize when they do.
         </p>
 
         <BlogQuote>
@@ -78,7 +76,7 @@ export default function WhyStreaksKillDietMotivation() {
 
         <p className="mb-4">
           A streak counter that resets to zero after one miss doesn&apos;t teach you to
-          recover quickly. It teaches you that recovery is pointless&mdash;you&apos;ve
+          recover quickly. It teaches you that recovery is pointless. You&apos;ve
           already failed, so why bother?
         </p>
       </BlogSection>
@@ -94,7 +92,7 @@ export default function WhyStreaksKillDietMotivation() {
         </p>
 
         <p className="mb-4">
-          Psychologists call this <em>all-or-nothing thinking</em>&mdash;a cognitive
+          Psychologists call this <em>all-or-nothing thinking</em>, a cognitive
           distortion where anything short of perfection is experienced as total failure.
           It&apos;s the same pattern that makes someone eat an entire pizza after
           &quot;breaking&quot; their diet with one slice. The logic: I already ruined it,
@@ -105,8 +103,8 @@ export default function WhyStreaksKillDietMotivation() {
           In nutrition tracking, this plays out as a binge-restrict cycle. You track
           perfectly for weeks, miss a day, feel like a failure, stop tracking entirely
           for a few days (&quot;what&apos;s the point&quot;), then try to start over
-          with a new streak. The data from those missed days&mdash;when you actually
-          needed awareness most&mdash;is completely lost.
+          with a new streak. The data from those missed days, when you actually
+          needed awareness most, is completely lost.
         </p>
 
         <BlogList items={[
@@ -157,22 +155,19 @@ Weekly view:
           The difference in emotional response to these two representations of the
           exact same behavior is significant. One triggers shame and a desire to quit.
           The other shows progress and makes the path forward obvious: log Thursday
-          and you&apos;re at 6/7, a genuinely excellent week.
+          and you&apos;re at 6/7, a solid week by any measure.
         </p>
 
         <p className="mb-4">
           This is how Baisics approaches nutrition consistency. Instead of punishing
           you for the days you missed, the weekly calendar shows you what you actually
-          did&mdash;so you can see your real pattern and decide what to do next.
+          did, so you can see your real pattern and decide what to do next.
+          Seeing 5/7 days logged keeps you going. Seeing &ldquo;streak: 0&rdquo; after one
+          miss makes you want to close the app. The data is identical. The framing is everything.
           If you&apos;re logging{' '}
           <Link href="/blog/how-to-track-macros">your macros</Link> five days a week
           consistently, that&apos;s not failure. That&apos;s a sustainable practice.
         </p>
-
-        <BlogQuote>
-          Seeing 5/7 days logged is motivating. Seeing &ldquo;streak: 0&rdquo; after one
-          miss is demoralizing. The data is identical. The framing is everything.
-        </BlogQuote>
       </BlogSection>
 
       <BlogSection>
@@ -199,8 +194,8 @@ Weekly view:
         </p>
 
         <p className="mb-4">
-          This is why Baisics surfaces your actual data&mdash;your logged days, your
-          calorie and macro history, your weekly patterns&mdash;even on days you
+          This is why Baisics surfaces your actual data (logged days, calorie and
+          macro history, weekly patterns) even on days you
           didn&apos;t log. Your progress is always visible. An off day is just that:
           one day. Not a verdict on your character or a reason to abandon the whole effort.
         </p>
@@ -210,19 +205,14 @@ Weekly view:
         <h2 className="text-3xl font-bold mb-4">The Science of Self-Compassion in Behavior Change</h2>
 
         <p className="mb-4">
-          If you&apos;re familiar with the research on behavior change, none of this
-          is surprising. Self-compassion&mdash;treating yourself with the same kindness
-          you&apos;d show a friend who slipped up&mdash;consistently outperforms
-          self-criticism as a motivational strategy for long-term adherence.
-        </p>
-
-        <p className="mb-4">
-          Kristin Neff&apos;s research at the University of Texas found that
-          self-compassionate people are more likely to try again after failure, take
-          more responsibility for their mistakes (without shame spiraling), and
-          maintain healthier behaviors over time. Self-criticism, paradoxically,
-          makes people <em>less</em> likely to change&mdash;because shame is
-          paralyzing, not motivating.
+          There&apos;s a lot of research on what actually helps people stick to behavior
+          change long-term, and one finding keeps showing up: self-compassion works
+          better than self-criticism. Not because it&apos;s soft or lets you off the hook,
+          but because shame is paralyzing. When you treat a slip as evidence that you&apos;re
+          broken, you stop trying. When you treat it as a normal part of the process,
+          you pick back up faster and stay consistent longer. The streak reset does the
+          opposite. It hands you a reason to feel like a failure at exactly the moment
+          you most need encouragement to keep going.
         </p>
 
         <BlogList items={[
@@ -289,8 +279,8 @@ Weekly view:
 
         <BlogQuote>
           Perfection is a moving target that nobody hits forever. 80% is achievable,
-          sustainable, and&mdash;according to the research&mdash;produces results
-          that are nearly indistinguishable from 100% over the long run.
+          sustainable, and produces results that are nearly indistinguishable from
+          100% over the long run.
         </BlogQuote>
       </BlogSection>
 
@@ -314,7 +304,7 @@ Weekly view:
         <p className="mb-4">
           A missed day tells you something. Maybe it was a high-stress day. Maybe you
           were traveling. Maybe you just didn&apos;t meal prep and got caught without
-          good options. That&apos;s useful data for planning ahead&mdash;not a reason
+          good options. That&apos;s useful data for planning ahead, not a reason
           to shame yourself or quit.
         </p>
 

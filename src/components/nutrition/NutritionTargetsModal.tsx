@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { CalculatorForm } from './CalculatorForm';
 import { GoalForm } from './GoalForm';
 import { COLORS } from '@/lib/design/colors';
@@ -46,14 +47,14 @@ function JackedBadge() {
           <p className="mb-2" style={{ color: COLORS.gray100 }}>
             Carb cycling is available on the Jacked plan — unlock advanced nutrition tools, AI coaching, and more.
           </p>
-          <a
+          <Link
             href="/#pricing"
             className="inline-block font-semibold text-xs underline underline-offset-2"
             style={{ color: COLORS.coral }}
             onClick={() => setOpen(false)}
           >
             Upgrade to Jacked →
-          </a>
+          </Link>
           {/* Arrow */}
           <div
             className="absolute left-1/2 -translate-x-1/2 top-full w-0 h-0"
