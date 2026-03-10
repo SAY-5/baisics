@@ -95,7 +95,7 @@ export async function POST(request: Request) {
 
     if (validationErrors.length > 0) {
       return NextResponse.json(
-        { error: 'Validation failed', details: validationErrors },
+        { error: 'Validation failed', errors: validationErrors },
         { status: 400 }
       );
     }
@@ -135,7 +135,7 @@ export async function POST(request: Request) {
 
       if (restValidationErrors.length > 0) {
         return NextResponse.json(
-          { error: 'Validation failed', details: restValidationErrors },
+          { error: 'Validation failed', errors: restValidationErrors },
           { status: 400 }
         );
       }
@@ -169,21 +169,17 @@ export async function POST(request: Request) {
 
     if (activeProgram) {
       // Program user: version the program's NutritionPlan
-      await prisma.$transaction(async (tx) => {
-        // End current program nutrition plan (if exists)
-        await tx.nutritionPlan.updateMany({
+      // Use sequential batch transaction (compatible with PgBouncer/Supabase pooler)
+      const [, newPlan] = await prisma.$transaction([
+        prisma.nutritionPlan.updateMany({
           where: {
             programId: activeProgram.id,
             phaseNumber: activeProgram.currentPhase,
             endDate: null,
           },
-          data: {
-            endDate: now,
-          },
-        });
-
-        // Create new version
-        createdPlan = await tx.nutritionPlan.create({
+          data: { endDate: now },
+        }),
+        prisma.nutritionPlan.create({
           data: {
             programId: activeProgram.id,
             phaseNumber: activeProgram.currentPhase,
@@ -194,25 +190,21 @@ export async function POST(request: Request) {
             ...restDayData,
             effectiveDate: now,
           },
-        });
-      });
+        }),
+      ]);
+      createdPlan = newPlan;
     } else {
       // Standalone user: version their standalone NutritionPlan
-      await prisma.$transaction(async (tx) => {
-        // End current standalone nutrition plan (if exists)
-        await tx.nutritionPlan.updateMany({
+      const [, newPlan] = await prisma.$transaction([
+        prisma.nutritionPlan.updateMany({
           where: {
             userId,
             programId: null,
             endDate: null,
           },
-          data: {
-            endDate: now,
-          },
-        });
-
-        // Create new standalone version
-        createdPlan = await tx.nutritionPlan.create({
+          data: { endDate: now },
+        }),
+        prisma.nutritionPlan.create({
           data: {
             userId,
             dailyCalories,
@@ -222,8 +214,9 @@ export async function POST(request: Request) {
             ...restDayData,
             effectiveDate: now,
           },
-        });
-      });
+        }),
+      ]);
+      createdPlan = newPlan;
     }
 
     if (!createdPlan) {
@@ -253,7 +246,11 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
-    console.error('Error saving nutrition plan:', error);
+    console.error('Error saving nutrition plan:', {
+      message: error instanceof Error ? error.message : String(error),
+      code: (error as any)?.code,
+      meta: (error as any)?.meta,
+    });
     return NextResponse.json(
       { error: 'Failed to save nutrition plan' },
       { status: 500 }
