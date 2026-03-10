@@ -362,7 +362,7 @@ export function FoodLogPage({
       const url = dayTypeHint
         ? `/api/food-log/daily-summary?date=${dateStr}&dayType=${dayTypeHint}`
         : `/api/food-log/daily-summary?date=${dateStr}`;
-      const response = await fetch(url);
+      const response = await fetch(url, { cache: 'no-store' });
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.error || 'Failed to fetch summary');
@@ -1719,9 +1719,8 @@ export function FoodLogPage({
       <NutritionTargetsModal
         isOpen={showTargetsModal}
         onClose={() => setShowTargetsModal(false)}
-        onSaved={() => {
-          // Refresh summary to get updated targets
-          fetchSummary();
+        onSaved={async () => {
+          await fetchSummary();
         }}
         isPremium={isPremium}
         initialValues={summary?.targets ? {

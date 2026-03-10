@@ -190,7 +190,7 @@ export interface NutritionValues {
 interface NutritionTargetsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSaved?: () => void;
+  onSaved?: () => Promise<void> | void;
   isPremium?: boolean;
   initialValues?: {
     dailyCalories?: number;
@@ -504,7 +504,7 @@ export function NutritionTargetsModal({
         return;
       }
 
-      onSaved?.();
+      await onSaved?.();
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save');
