@@ -155,7 +155,7 @@ export default function FeaturesPage() {
                 <Link href="/" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Home</Link>
                 <Link href="/templates" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Templates</Link>
                 <Link href="/coaches" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Coaches</Link>
-                <Link href="/pricing" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Pricing</Link>
+                <Link href="/#pricing" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Pricing</Link>
               </nav>
 
               <div className="flex items-center gap-3">

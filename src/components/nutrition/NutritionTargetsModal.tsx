@@ -47,7 +47,7 @@ function JackedBadge() {
             Carb cycling is available on the Jacked plan — unlock advanced nutrition tools, AI coaching, and more.
           </p>
           <a
-            href="/upgrade"
+            href="/#pricing"
             className="inline-block font-semibold text-xs underline underline-offset-2"
             style={{ color: COLORS.coral }}
             onClick={() => setOpen(false)}
