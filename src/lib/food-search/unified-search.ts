@@ -247,19 +247,32 @@ async function searchQuickFoods(
     take: pageSize,
   });
 
-  return quickFoods.map((food) => ({
-    id: `quickfood:${food.id}`,
-    name: food.name,
-    brand: food.brand ?? undefined,
-    calories: food.calories,
-    protein: food.protein,
-    carbs: food.carbs,
-    fat: food.fat,
-    source: 'QUICK_FOOD' as FoodSearchSource,
-    servingSize: food.servingSize,
-    servingUnit: food.servingUnit,
-    usageCount: food.usageCount,
-  }));
+  return quickFoods.map((food) => {
+    // QuickFood stores macros as totals for the saved serving (e.g. 390 cal for 340g).
+    // ServingSizeSelector expects per-100g values, so we normalize here.
+    // Only possible when servingUnit is 'g' and servingSize is known > 0.
+    const servingGrams = food.servingUnit === 'g' && food.servingSize > 0 ? food.servingSize : null;
+    const factor = servingGrams ? 100 / servingGrams : 1;
+
+    return {
+      id: `quickfood:${food.id}`,
+      name: food.name,
+      brand: food.brand ?? undefined,
+      calories: Math.round(food.calories * factor),
+      protein: Math.round(food.protein * factor * 10) / 10,
+      carbs: Math.round(food.carbs * factor * 10) / 10,
+      fat: Math.round(food.fat * factor * 10) / 10,
+      source: 'QUICK_FOOD' as FoodSearchSource,
+      servingSize: food.servingSize,
+      servingUnit: food.servingUnit,
+      usageCount: food.usageCount,
+      // Populate serving fields so the selector defaults to the original serving size
+      ...(servingGrams ? {
+        servingDbUnitAmount: servingGrams,
+        servingDbUnit: 'g',
+      } : {}),
+    };
+  });
 }
 
 /**
