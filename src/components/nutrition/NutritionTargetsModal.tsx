@@ -6,6 +6,69 @@ import { GoalForm } from './GoalForm';
 import { COLORS } from '@/lib/design/colors';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 
+// --- Jacked Badge with tooltip + upsell ---
+function JackedBadge() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent | TouchEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    document.addEventListener('touchstart', handler);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      document.removeEventListener('touchstart', handler);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative inline-flex items-center">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        className="text-xs px-2 py-0.5 rounded-full font-medium"
+        style={{ backgroundColor: COLORS.gray100, color: COLORS.gray600 }}
+        aria-label="Jacked tier feature — learn more"
+      >
+        Jacked
+      </button>
+      {open && (
+        <div
+          className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 px-3 py-2.5 rounded-lg text-xs leading-relaxed text-white z-50 shadow-lg"
+          style={{ backgroundColor: COLORS.navy }}
+        >
+          <p className="font-semibold mb-1">Jacked tier feature</p>
+          <p className="mb-2" style={{ color: COLORS.gray100 }}>
+            Carb cycling is available on the Jacked plan — unlock advanced nutrition tools, AI coaching, and more.
+          </p>
+          <a
+            href="/upgrade"
+            className="inline-block font-semibold text-xs underline underline-offset-2"
+            style={{ color: COLORS.coral }}
+            onClick={() => setOpen(false)}
+          >
+            Upgrade to Jacked →
+          </a>
+          {/* Arrow */}
+          <div
+            className="absolute left-1/2 -translate-x-1/2 top-full w-0 h-0"
+            style={{
+              borderLeft: '6px solid transparent',
+              borderRight: '6px solid transparent',
+              borderTop: `6px solid ${COLORS.navy}`,
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 // --- Tooltip ---
 function InfoTooltip({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
@@ -797,12 +860,7 @@ export function NutritionTargetsModal({
                           Carb Cycling
                         </span>
                         <InfoTooltip text="Eat more carbs on training days for energy, fewer on rest days. Your weekly average stays the same — you're just timing nutrients around workouts." />
-                        <span
-                          className="text-xs px-2 py-0.5 rounded-full"
-                          style={{ backgroundColor: COLORS.gray100, color: COLORS.gray600 }}
-                        >
-                          Jacked
-                        </span>
+                        <JackedBadge />
                       </div>
                     </div>
                   )}

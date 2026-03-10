@@ -6,56 +6,40 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ programId: string }> }
 ) {
-  const { programId } = await params;
-  
+  await params; // programId not used — query is user-scoped across all programs
+
   try {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get 12 weeks of data
+    const userId = session.user.id;
+
+    // Get 12 weeks of data across ALL programs for this user
     const startDate = new Date();
-    startDate.setDate(startDate.getDate() - (12 * 7)); // 12 weeks ago
+    startDate.setDate(startDate.getDate() - (12 * 7));
 
-    const program = await prisma.program.findFirst({
-      where: { 
-        id: programId,
-        createdBy: session.user.id,
-      },
-      include: {
-        workoutLogs: {
-          where: {
-            completedAt: {
-              gte: startDate
-            }
-          },
-          select: {
-            id: true,
-            completedAt: true,
-          }
+    const [workoutLogs, checkIns] = await Promise.all([
+      prisma.workoutLog.findMany({
+        where: {
+          userId,
+          completedAt: { gte: startDate },
         },
-        checkIns: {
-          where: {
-            date: {
-              gte: startDate
-            }
-          },
-          select: {
-            id: true,
-            date: true,
-          }
+        select: { id: true, completedAt: true },
+      }),
+      prisma.checkIn.findMany({
+        where: {
+          userId,
+          date: { gte: startDate },
         },
-      },
-    });
+        select: { id: true, date: true },
+      }),
+    ]);
 
-    if (!program) {
-      return NextResponse.json({ error: 'Program not found' }, { status: 404 });
-    }
-
-    // De-duplicate workouts: only one workout entry per day
+    // De-duplicate workouts: only one entry per day
     const seenWorkoutDays = new Set<string>();
-    const dedupedWorkoutLogs = program.workoutLogs.filter(log => {
+    const dedupedWorkoutLogs = workoutLogs.filter(log => {
       if (!log.completedAt) return false;
       const dayKey = log.completedAt.toISOString().split('T')[0];
       if (seenWorkoutDays.has(dayKey)) return false;
@@ -63,9 +47,9 @@ export async function GET(
       return true;
     });
 
-    // De-duplicate check-ins: only one check-in entry per day
+    // De-duplicate check-ins: only one entry per day
     const seenCheckInDays = new Set<string>();
-    const dedupedCheckIns = program.checkIns.filter(checkIn => {
+    const dedupedCheckIns = checkIns.filter(checkIn => {
       const dayKey = checkIn.date.toISOString().split('T')[0];
       if (seenCheckInDays.has(dayKey)) return false;
       seenCheckInDays.add(dayKey);
@@ -76,11 +60,11 @@ export async function GET(
     const activities = [
       ...dedupedWorkoutLogs.map(log => ({
         date: log.completedAt ? log.completedAt.toISOString() : '',
-        type: 'workout' as const
+        type: 'workout' as const,
       })),
       ...dedupedCheckIns.map(checkIn => ({
         date: checkIn.date.toISOString(),
-        type: 'check-in' as const
+        type: 'check-in' as const,
       })),
     ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
@@ -89,4 +73,4 @@ export async function GET(
     console.error('Error fetching activity:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
-} 
+}

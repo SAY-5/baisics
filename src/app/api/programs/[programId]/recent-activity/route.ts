@@ -46,7 +46,7 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ programId: string }> }
 ) {
-  const { programId } = await params;
+  await params; // programId not used — queries are user-scoped across all programs
 
   try {
     const session = await auth();
@@ -54,10 +54,12 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get all completed workouts for streak calculation
+    const userId = session.user.id;
+
+    // Streak: all completed workouts across all programs
     const allCompletedLogs = await prisma.workoutLog.findMany({
       where: {
-        programId,
+        userId,
         status: 'completed',
         completedAt: { not: null },
       },
@@ -69,56 +71,36 @@ export async function GET(
       allCompletedLogs.map(l => l.completedAt!).filter(Boolean)
     );
 
-    const program = await prisma.program.findFirst({
+    // Recent activity: last 10 completed logs across all programs, with workout details
+    const recentLogs = await prisma.workoutLog.findMany({
       where: {
-        id: programId,
-        createdBy: session.user.id,
+        userId,
+        status: 'completed',
+        completedAt: { not: null },
       },
+      orderBy: { completedAt: 'desc' },
+      take: 20, // fetch more to allow dedup
       include: {
-        workoutPlans: {
+        workout: true,
+        exerciseLogs: {
           include: {
-            workouts: true,
-          },
-        },
-        workoutLogs: {
-          where: {
-            status: 'completed',
-          },
-          orderBy: {
-            completedAt: 'desc',
-          },
-          take: 10,
-          include: {
-            exerciseLogs: {
-              include: {
-                setLogs: true,
-              },
-            },
+            setLogs: true,
           },
         },
       },
     });
-
-    if (!program) {
-      return NextResponse.json({ error: 'Program not found' }, { status: 404 });
-    }
 
     // De-duplicate: keep only first (most recent) entry per workout+day
     const seenWorkoutDays = new Set<string>();
-    const deduplicatedLogs = program.workoutLogs.filter(log => {
+    const deduplicatedLogs = recentLogs.filter(log => {
       const completedAt = new Date(log.completedAt!);
       const dayKey = `${log.workoutId}-${completedAt.toDateString()}`;
-      if (seenWorkoutDays.has(dayKey)) {
-        return false;
-      }
+      if (seenWorkoutDays.has(dayKey)) return false;
       seenWorkoutDays.add(dayKey);
       return true;
-    });
+    }).slice(0, 10);
 
     const recentActivity = deduplicatedLogs.map(log => {
-      const workout = program.workoutPlans?.[0]?.workouts.find(w => w.id === log.workoutId);
-
-      // Calculate stats
       const exerciseCount = log.exerciseLogs.length;
       const totalVolume = log.exerciseLogs.reduce(
         (sum, el) => sum + el.setLogs.reduce(
@@ -134,9 +116,9 @@ export async function GET(
       return {
         id: log.id,
         workoutId: log.workoutId,
-        workoutName: workout?.name || 'Unknown workout',
-        dayNumber: workout?.dayNumber || 0,
-        focus: workout?.focus || '',
+        workoutName: log.workout?.name || 'Unknown workout',
+        dayNumber: log.workout?.dayNumber || 0,
+        focus: log.workout?.focus || '',
         completedAt: log.completedAt,
         exerciseCount,
         totalVolume: Math.round(totalVolume),
@@ -149,4 +131,4 @@ export async function GET(
     console.error('Error fetching recent activity:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
-} 
+}
