@@ -376,6 +376,7 @@ async function searchLocalOff(
              f.is_verified, f.is_community, f.verified_serving_unit, f.verified_serving_grams
       FROM foods_off f, q
       WHERE f.search_vector @@ q.tsq
+        AND f.data_quality_flag IS NULL
       ORDER BY f.is_verified DESC, ts_rank(f.search_vector, q.tsq) DESC
       LIMIT ${pageSize}
     `;
@@ -392,9 +393,10 @@ async function searchLocalOff(
             SELECT f.id, f.code, f.product_name, f.brands,
                    f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g, f.fat_per_100g,
                    f.serving_size, f.serving_label, f.serving_unit, f.serving_unit_amount::float,
-             f.is_verified, f.is_community, f.verified_serving_unit, f.verified_serving_grams
+                   f.is_verified, f.is_community, f.verified_serving_unit, f.verified_serving_grams
             FROM foods_off f
             WHERE f.product_name % ${query} AND f.is_verified = true
+              AND f.data_quality_flag IS NULL
             ORDER BY f.product_name <-> ${query}
             LIMIT 5
           `;
@@ -403,9 +405,10 @@ async function searchLocalOff(
             SELECT f.id, f.code, f.product_name, f.brands,
                    f.calories_per_100g, f.protein_per_100g, f.carbs_per_100g, f.fat_per_100g,
                    f.serving_size, f.serving_label, f.serving_unit, f.serving_unit_amount::float,
-             f.is_verified, f.is_community, f.verified_serving_unit, f.verified_serving_grams
+                   f.is_verified, f.is_community, f.verified_serving_unit, f.verified_serving_grams
             FROM foods_off f
             WHERE f.product_name % ${query}
+              AND f.data_quality_flag IS NULL
             ORDER BY f.product_name <-> ${query}
             LIMIT ${pageSize}
           `;

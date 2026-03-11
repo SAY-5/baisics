@@ -1,10 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { GoogleAnalytics } from '@next/third-parties/google'
 import Providers from "@/components/Providers";
 import { GoogleTagManager } from '@next/third-parties/google'
 import { Toaster } from 'sonner';
 import { DebugPanelWrapper } from '@/components/debug/DebugPanelWrapper';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://www.baisics.app'),

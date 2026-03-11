@@ -1132,6 +1132,7 @@ model FoodsOff {
   servingUnit          String?  @map("serving_unit")
   servingUnitAmount    Decimal? @map("serving_unit_amount") @db.Decimal(12, 3)
   servingDataFlagged   Boolean  @default(false) @map("serving_data_flagged")
+  dataQualityFlag      String?  @map("data_quality_flag") // Index: foods_off_data_quality_flag_idx (partial, WHERE NOT NULL) — defined in raw SQL migration
   importedAt           DateTime @default(now()) @map("imported_at")
   isVerified           Boolean  @default(false) @map("is_verified")
   verifiedServingUnit  String?  @map("verified_serving_unit")

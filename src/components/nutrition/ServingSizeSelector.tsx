@@ -82,6 +82,9 @@ export function ServingSizeSelector({
   const [unit, setUnit] = useState<ServingUnit>(defaultUnit);
   const [amount, setAmount] = useState(fmtNum(defaultAmount));
 
+  // Does this food have a real serving size (not the 100g fallback)?
+  const hasKnownServing = !!(food.verifiedServingGrams || food.servingDbUnitAmount);
+
   // base serving size in the given unit (used for qty↔amount linking)
   const baseInUnit = useCallback(
     (u: ServingUnit) => fromGrams(defaultGrams, u),
@@ -148,10 +151,14 @@ export function ServingSizeSelector({
 
   const handleAmountChange = (val: string) => {
     setAmount(val);
-    const parsed = parseFloat(val);
-    const base = baseInUnit(unit);
-    if (!isNaN(parsed) && parsed > 0 && base > 0) {
-      setQty(fmtNum(parsed / base));
+    // Only recalculate qty when there's a real serving size to relate to.
+    // Without a known serving, qty stays fixed — the user is just typing grams.
+    if (hasKnownServing) {
+      const parsed = parseFloat(val);
+      const base = baseInUnit(unit);
+      if (!isNaN(parsed) && parsed > 0 && base > 0) {
+        setQty(fmtNum(parsed / base));
+      }
     }
   };
 
@@ -164,8 +171,10 @@ export function ServingSizeSelector({
   const handleQuickAmount = (grams: number) => {
     const newAmount = fromGrams(grams, unit);
     setAmount(fmtNum(newAmount));
-    const base = baseInUnit(unit);
-    if (base > 0) setQty(fmtNum(newAmount / base));
+    if (hasKnownServing) {
+      const base = baseInUnit(unit);
+      if (base > 0) setQty(fmtNum(newAmount / base));
+    }
   };
 
   const handleConfirm = useCallback(() => {
@@ -209,22 +218,26 @@ export function ServingSizeSelector({
           </div>
         )}
 
-        {/* Qty × Amount [unit] */}
+        {/* Qty × Amount [unit] — hide qty when no known serving (it's meaningless) */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs" style={{ color: COLORS.gray400 }}>Qty</span>
-            <input
-              type="number"
-              min="0.1"
-              step="0.1"
-              value={qty}
-              onChange={e => handleQtyChange(e.target.value)}
-              className="w-16 text-center text-sm font-medium rounded-xl border-2 px-2 py-2 outline-none"
-              style={{ borderColor: COLORS.gray100, color: COLORS.navy }}
-            />
-          </div>
+          {hasKnownServing && (
+            <>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs" style={{ color: COLORS.gray400 }}>Qty</span>
+                <input
+                  type="number"
+                  min="0.1"
+                  step="0.1"
+                  value={qty}
+                  onChange={e => handleQtyChange(e.target.value)}
+                  className="w-16 text-center text-sm font-medium rounded-xl border-2 px-2 py-2 outline-none"
+                  style={{ borderColor: COLORS.gray100, color: COLORS.navy }}
+                />
+              </div>
 
-          <span style={{ color: COLORS.gray400 }}>×</span>
+              <span style={{ color: COLORS.gray400 }}>×</span>
+            </>
+          )}
 
           <input
             type="number"
