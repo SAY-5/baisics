@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
+import Header from '@/components/Header';
 
 // Feature catalog page following v2a style guide
 
@@ -140,49 +141,7 @@ export default function FeaturesPage() {
       `}</style>
 
       <div className="features-page min-h-screen">
-        {/* Navigation */}
-        <header className="fixed top-0 left-0 right-0 z-50 bg-[var(--color-white)]/95 backdrop-blur-md border-b border-[var(--color-gray-100)]">
-          <div className="max-w-6xl mx-auto px-6">
-            <div className="flex items-center justify-between h-16">
-              <Link href="/" className="flex items-center gap-2">
-                <div className="w-8 h-8 bg-[var(--color-coral)] rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">B</span>
-                </div>
-                <span className="font-bold text-xl text-[var(--color-navy)]">baisics</span>
-              </Link>
-
-              <nav className="hidden md:flex items-center gap-8">
-                <Link href="/" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Home</Link>
-                <Link href="/templates" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Templates</Link>
-                <Link href="/coaches" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Coaches</Link>
-                <Link href="/#pricing" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Pricing</Link>
-              </nav>
-
-              <div className="flex items-center gap-3">
-                {session ? (
-                  <Link
-                    href="/dashboard"
-                    className="px-5 py-2 text-sm font-semibold text-white bg-[var(--color-navy)] rounded-lg hover:bg-[var(--color-navy-light)] transition-all"
-                  >
-                    Dashboard
-                  </Link>
-                ) : (
-                  <>
-                    <Link href="/auth/signin" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">
-                      Log in
-                    </Link>
-                    <button
-                      onClick={handleGetStarted}
-                      className="px-5 py-2 text-sm font-semibold text-white bg-[var(--color-coral)] rounded-lg hover:bg-[var(--color-coral-dark)] transition-all"
-                    >
-                      Try Free
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        </header>
+        <Header />
 
         {/* Hero */}
         <section className="pt-32 pb-16 px-6 relative overflow-hidden bg-gradient-to-b from-white via-[var(--color-gray-50)] to-white">
@@ -333,7 +292,7 @@ export default function FeaturesPage() {
               Ready to start training smarter?
             </h2>
             <p className="text-xl text-[var(--color-gray-400)] mb-10">
-              Get your personalized workout program in 5 minutes. Free.
+              Get your personalized workout program in 2 minutes. Free.
             </p>
             <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
               <button
