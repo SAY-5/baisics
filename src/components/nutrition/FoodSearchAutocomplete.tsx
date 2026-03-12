@@ -310,12 +310,16 @@ export function FoodSearchAutocomplete({
     }
   }, [highlightedIndex, showingRecent, recentFoods.length]);
 
-  const formatMacros = (food: UnifiedFoodResult) => {
-    let macros = `${Math.round(food.calories)} cal | ${Math.round(food.protein)}g P | ${Math.round(food.carbs)}g C | ${Math.round(food.fat)}g F`;
-    if (food.isVerified && food.verifiedServingUnit && food.verifiedServingGrams) {
-      macros += ` | ${food.verifiedServingUnit} = ${food.verifiedServingGrams}g`;
-    }
-    return macros;
+  const formatMacros = (food: UnifiedFoodResult): string => {
+    const servingGrams = food.verifiedServingGrams
+      ?? (food.servingDbUnitAmount && food.servingDbUnit === 'g' ? food.servingDbUnitAmount : null);
+
+    const scale = servingGrams && servingGrams !== 100 ? servingGrams / 100 : 1;
+    const label = scale === 1
+      ? '100g'
+      : (food.verifiedServingUnit ?? food.servingLabel ?? `${servingGrams}g`);
+
+    return `per ${label}: ${Math.round(food.calories * scale)} cal | ${Math.round(food.protein * scale)}g P | ${Math.round(food.carbs * scale)}g C | ${Math.round(food.fat * scale)}g F`;
   };
 
   // Render source badge with optional star icon for user's foods
@@ -385,15 +389,18 @@ export function FoodSearchAutocomplete({
 
       {/* Dropdown */}
       {isOpen && (
-        <ul
-          ref={listRef}
-          id="food-search-results"
-          role="listbox"
-          className="absolute z-50 w-full mt-2 max-h-72 overflow-y-auto rounded-xl border shadow-lg"
+        <div
+          className="absolute z-50 w-full mt-2 max-h-72 rounded-xl border shadow-lg"
           style={{
             backgroundColor: COLORS.white,
             borderColor: COLORS.gray100,
           }}
+        >
+        <ul
+          ref={listRef}
+          id="food-search-results"
+          role="listbox"
+          className="max-h-72 overflow-y-auto"
         >
           {/* Recent foods header */}
           {showingRecent && recentFoods.length > 0 && (
@@ -470,7 +477,7 @@ export function FoodSearchAutocomplete({
                       {food.source && renderSourceBadge(food.source)}
                     </div>
                     <span className="text-xs" style={{ color: COLORS.gray400 }}>
-                      per 100g: {formatMacros(food)}
+                      {formatMacros(food)}
                     </span>
                   </div>
                 </li>
@@ -527,7 +534,7 @@ export function FoodSearchAutocomplete({
                     {food.source && renderSourceBadge(food.source)}
                   </div>
                   <span className="text-xs" style={{ color: COLORS.gray400 }}>
-                    per 100g: {formatMacros(food)}
+                    {formatMacros(food)}
                   </span>
                 </div>
               </li>
@@ -574,6 +581,20 @@ export function FoodSearchAutocomplete({
             </li>
           )}
         </ul>
+
+        {/* Loading overlay — shown when refining search with existing results */}
+        {loading && foods.length > 0 && (
+          <div
+            className="absolute inset-0 rounded-xl flex items-center justify-center pointer-events-none"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.7)' }}
+          >
+            <div
+              className="w-6 h-6 border-2 rounded-full animate-spin"
+              style={{ borderColor: COLORS.gray100, borderTopColor: COLORS.coral }}
+            />
+          </div>
+        )}
+        </div>
       )}
 
       {/* AI Estimate Modal */}

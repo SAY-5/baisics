@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Zap, ArrowRight } from 'lucide-react';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface AlmostDoneNudgeProps {
   workoutsRemaining: number;
@@ -20,6 +21,8 @@ export function AlmostDoneNudge({
   onStartWorkout,
   variant = 'modal',
 }: AlmostDoneNudgeProps) {
+  useEscapeKey(onClose, variant === 'modal');
+
   const completedWorkouts = totalWorkouts - workoutsRemaining;
   const percentComplete = Math.round((completedWorkouts / totalWorkouts) * 100);
 

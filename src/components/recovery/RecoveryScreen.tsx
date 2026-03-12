@@ -4,6 +4,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { formatVolume } from '@/lib/milestones';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 import type { RecoveryData } from '@/app/api/programs/[programId]/recovery/route';
 
 interface RecoveryScreenProps {
@@ -19,6 +20,8 @@ export function RecoveryScreen({
   onDismiss,
   onSelectOption,
 }: RecoveryScreenProps) {
+  useEscapeKey(onDismiss);
+
   const tier = data.recoveryTier;
 
   if (!tier) return null;

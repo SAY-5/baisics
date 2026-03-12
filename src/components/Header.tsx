@@ -235,7 +235,7 @@ export default function Header() {
                     <Link href="/features" className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors">
                       Features
                     </Link>
-                    <Link href="#pricing" className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors">
+                    <Link href="/#pricing" className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors">
                       Pricing
                     </Link>
                     <Link href="/coaches" className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors">
@@ -282,7 +282,7 @@ export default function Header() {
                           Features
                         </Link>
                         <Link
-                          href="#pricing"
+                          href="/#pricing"
                           className="block px-4 py-2.5 text-sm font-medium text-[#475569] hover:bg-[#F8FAFC]"
                           onClick={() => setIsMenuOpen(false)}
                         >

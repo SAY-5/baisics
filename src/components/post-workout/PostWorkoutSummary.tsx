@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, Dumbbell, BarChart3, Trophy, X, ChevronRight } from 'lucide-react';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface PR {
   exerciseName: string;
@@ -60,6 +61,8 @@ export function PostWorkoutSummary({
   onClose,
   onViewDetails,
 }: PostWorkoutSummaryProps) {
+  useEscapeKey(onClose);
+
   return (
     <AnimatePresence>
       <motion.div

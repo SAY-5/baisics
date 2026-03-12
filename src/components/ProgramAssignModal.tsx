@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { X, Loader2, Check, AlertCircle, BookOpen } from 'lucide-react';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface Program {
   id: string;
@@ -39,14 +40,7 @@ export function ProgramAssignModal({
     fetchPrograms();
   }, []);
 
-  // Close on escape
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [onClose]);
+  useEscapeKey(onClose);
 
   const fetchPrograms = async () => {
     try {

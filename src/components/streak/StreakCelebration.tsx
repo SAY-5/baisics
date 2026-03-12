@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, Crown, Share2, X } from 'lucide-react';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 type StreakTier = 'week' | 'month' | 'quarter';
 
@@ -50,6 +51,8 @@ export function StreakCelebration({
   onClose,
   onShare,
 }: StreakCelebrationProps) {
+  useEscapeKey(onClose);
+
   const config = TIER_CONFIG[streakTier];
   const Icon = config.icon;
 

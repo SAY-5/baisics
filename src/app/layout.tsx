@@ -39,8 +39,8 @@ export const metadata: Metadata = {
     "improve health",
   ],
   openGraph: {
-    title: "baisics | Yoursonal training with AI",
-    description: "Get your free personalized workout and nutrition plan in less than 2 minutes. Start for free. Upgrade to premium and save 50% on all the amazing features today.",
+    title: "baisics | Your personal training with AI",
+    description: "Personalized workout and nutrition plans in under 2 minutes. AI-powered fitness for the rest of us.",
     images: [
       {
         url: "/og-image.jpg",
@@ -54,8 +54,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "baisics | Yoursonal training with AI",
-    description: "Get your free personalized workout and nutrition plan in less than 2 minutes. Start for free. Upgrade to premium and save 50% on all the amazing features today.",
+    title: "baisics | Your personal training with AI",
+    description: "Personalized workout and nutrition plans in under 2 minutes. AI-powered fitness for the rest of us.",
     images: ["/og-image.jpg"],
   },
   robots: {

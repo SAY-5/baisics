@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 type CheckInOption = 'going_great' | 'need_adjustment' | 'taking_break';
 
@@ -51,6 +52,8 @@ export function MidProgramCheckIn({
   onDismiss,
 }: MidProgramCheckInProps) {
   const [selectedOption, setSelectedOption] = useState<CheckInOption | null>(null);
+
+  useEscapeKey(onDismiss);
 
   const progressPercent = Math.round((weekNumber / totalWeeks) * 100);
   const isHalfway = weekNumber >= Math.floor(totalWeeks / 2);

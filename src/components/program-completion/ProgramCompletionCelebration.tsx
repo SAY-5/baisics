@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ReactConfetti from 'react-confetti';
 import { Trophy, Share2, X, Check, ArrowRight, TrendingUp, Calendar, Dumbbell } from 'lucide-react';
 import { formatVolume } from '@/lib/milestones';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 import type { ProgramCompletionData } from '@/app/api/programs/[programId]/completion/route';
 
 interface ProgramCompletionCelebrationProps {
@@ -28,6 +29,8 @@ export function ProgramCompletionCelebration({
   // Auto-advance timer (10 seconds - longer for program completion)
   const [autoAdvanceTimer, setAutoAdvanceTimer] = useState(10);
   const [userInteracted, setUserInteracted] = useState(false);
+
+  useEscapeKey(onClose);
 
   useEffect(() => {
     setWindowSize({ width: window.innerWidth, height: window.innerHeight });

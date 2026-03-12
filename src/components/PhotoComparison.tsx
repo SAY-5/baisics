@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface Photo {
   id: string;
@@ -41,6 +42,8 @@ export function PhotoComparison({ programId, isOpen, onClose }: PhotoComparisonP
   const [selectedType, setSelectedType] = useState<PhotoType>('FRONT');
   const [viewMode, setViewMode] = useState<ViewMode>('side-by-side');
   const [sliderPosition, setSliderPosition] = useState(50);
+
+  useEscapeKey(onClose, isOpen);
 
   useEffect(() => {
     if (!isOpen || !programId) return;

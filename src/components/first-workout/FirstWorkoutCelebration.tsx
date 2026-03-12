@@ -7,6 +7,7 @@ import { Star, Share2, X, Check, ArrowRight } from 'lucide-react';
 import { formatVolume } from '@/lib/milestones';
 import { MilestoneBadge } from '@/components/milestones/MilestoneBadge';
 import { isTripodModeEnabled, getSnarkyVolumeComment } from '@/lib/tripod-mode';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 interface FirstWorkoutCelebrationProps {
   setsCompleted: number;
@@ -32,6 +33,8 @@ export function FirstWorkoutCelebration({
   const [animatedVolume, setAnimatedVolume] = useState(0);
   const [tripodMode, setTripodMode] = useState(false);
   const [snarkyComment, setSnarkyComment] = useState<string | null>(null);
+
+  useEscapeKey(onClose);
 
   useEffect(() => {
     setWindowSize({ width: window.innerWidth, height: window.innerHeight });

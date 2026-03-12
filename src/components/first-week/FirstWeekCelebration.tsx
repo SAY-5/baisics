@@ -3,6 +3,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { formatVolume } from '@/lib/milestones';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 export interface FirstWeekData {
   workoutsCompleted: number;
@@ -27,6 +28,8 @@ export function FirstWeekCelebration({
   onClose,
   onContinue,
 }: FirstWeekCelebrationProps) {
+  useEscapeKey(onClose);
+
   const firstName = userName?.split(' ')[0] || 'there';
 
   return (
