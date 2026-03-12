@@ -314,12 +314,13 @@ export function FoodSearchAutocomplete({
     const servingGrams = food.verifiedServingGrams
       ?? (food.servingDbUnitAmount && food.servingDbUnit === 'g' ? food.servingDbUnitAmount : null);
 
-    const scale = servingGrams && servingGrams !== 100 ? servingGrams / 100 : 1;
+    const scale = servingGrams && servingGrams > 0 && servingGrams !== 100 ? servingGrams / 100 : 1;
     const label = scale === 1
       ? '100g'
       : (food.verifiedServingUnit ?? food.servingLabel ?? `${servingGrams}g`);
+    const r = (v: number | undefined | null) => { const n = Number(v); return isNaN(n) ? 0 : Math.round(n * scale); };
 
-    return `per ${label}: ${Math.round(food.calories * scale)} cal | ${Math.round(food.protein * scale)}g P | ${Math.round(food.carbs * scale)}g C | ${Math.round(food.fat * scale)}g F`;
+    return `per ${label}: ${r(food.calories)} cal | ${r(food.protein)}g P | ${r(food.carbs)}g C | ${r(food.fat)}g F`;
   };
 
   // Render source badge with optional star icon for user's foods
@@ -585,7 +586,7 @@ export function FoodSearchAutocomplete({
         {/* Loading overlay — shown when refining search with existing results */}
         {loading && foods.length > 0 && (
           <div
-            className="absolute inset-0 rounded-xl flex items-center justify-center pointer-events-none"
+            className="absolute inset-0 rounded-xl flex items-center justify-center cursor-wait"
             style={{ backgroundColor: 'rgba(255, 255, 255, 0.7)' }}
           >
             <div
