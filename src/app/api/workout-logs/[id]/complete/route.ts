@@ -97,7 +97,7 @@ export async function POST(
     // Update workout streak (non-blocking - don't fail if streak update fails)
     let streakData = { current: 0, longest: 0, extended: false };
     try {
-      streakData = await updateStreak(userId);
+      streakData = await updateStreak(userId, completionTime);
     } catch (streakError) {
       console.error('Failed to update streak (workout still completed):', {
         userId,

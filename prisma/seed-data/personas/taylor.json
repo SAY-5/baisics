@@ -6,7 +6,7 @@
     "isPremium": false,
     "streakCurrent": 0,
     "streakLongest": 12,
-    "streakLastActivityAt": { "daysAgo": 14 }
+    "streakLastActivityAt": { "daysAgo": 5 }
   },
   "intake": {
     "sex": "male",
@@ -656,8 +656,8 @@
         },
         {
           "workoutDayNumber": 1,
-          "startedAt": { "daysAgo": 21, "hour": 18, "minute": 30 },
-          "completedAt": { "daysAgo": 21, "hour": 19, "minute": 45 },
+          "startedAt": { "daysAgo": 8, "hour": 18, "minute": 30 },
+          "completedAt": { "daysAgo": 8, "hour": 19, "minute": 45 },
           "status": "completed",
           "notes": "Week 3 starting. Bench feeling confident. Weights going up every week.",
           "exerciseLogs": [
@@ -707,8 +707,8 @@
         },
         {
           "workoutDayNumber": 2,
-          "startedAt": { "daysAgo": 19, "hour": 18, "minute": 30 },
-          "completedAt": { "daysAgo": 19, "hour": 19, "minute": 50 },
+          "startedAt": { "daysAgo": 7, "hour": 18, "minute": 30 },
+          "completedAt": { "daysAgo": 7, "hour": 19, "minute": 50 },
           "status": "completed",
           "notes": "Leg day. Squats feeling solid. Work stress ramping up but making time.",
           "exerciseLogs": [
@@ -758,8 +758,8 @@
         },
         {
           "workoutDayNumber": 3,
-          "startedAt": { "daysAgo": 17, "hour": 18, "minute": 30 },
-          "completedAt": { "daysAgo": 17, "hour": 19, "minute": 40 },
+          "startedAt": { "daysAgo": 6, "hour": 18, "minute": 30 },
+          "completedAt": { "daysAgo": 6, "hour": 19, "minute": 40 },
           "status": "completed",
           "notes": "Back day. 11 workouts in! This is the longest I've stuck with it in years. Feeling good.",
           "exerciseLogs": [
@@ -808,8 +808,8 @@
         },
         {
           "workoutDayNumber": 4,
-          "startedAt": { "daysAgo": 14, "hour": 18, "minute": 30 },
-          "completedAt": { "daysAgo": 14, "hour": 19, "minute": 55 },
+          "startedAt": { "daysAgo": 5, "hour": 18, "minute": 30 },
+          "completedAt": { "daysAgo": 5, "hour": 19, "minute": 55 },
           "status": "completed",
           "notes": "12th workout! Deadlift hit 245. Then work blew up. Got a huge deadline next week. This might be my last workout for a bit...",
           "exerciseLogs": [

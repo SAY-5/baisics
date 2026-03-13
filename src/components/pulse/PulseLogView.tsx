@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { formatDateForAPI } from '@/lib/date-utils';
 
@@ -150,8 +151,14 @@ function Spinner({ className = 'w-5 h-5' }: { className?: string }) {
 // ---------------------------------------------------------------------------
 
 export default function PulseLogView() {
+  const searchParams = useSearchParams();
+
   // State -------------------------------------------------------------------
-  const [date, setDate] = useState(todayStr);
+  const [date, setDate] = useState(() => {
+    const dateParam = searchParams.get('date');
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) return dateParam;
+    return todayStr();
+  });
   const [weight, setWeight] = useState('');
   const [notes, setNotes] = useState('');
   const [photos, setPhotos] = useState<LocalPhoto[]>([]);

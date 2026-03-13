@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
 import { MealType, FoodSource } from '@prisma/client';
+import { updateStreak } from '@/lib/streaks';
 
 // GET /api/food-log - returns entries for a specified date grouped by meal
 export async function GET(request: Request) {
@@ -211,6 +212,13 @@ export async function POST(request: Request) {
         },
       },
     });
+
+    // Update streak (non-blocking — food logging is a qualifying streak action)
+    try {
+      await updateStreak(session.user.id, logDate);
+    } catch (streakError) {
+      console.error('Failed to update streak after food log:', streakError);
+    }
 
     return NextResponse.json(entry, { status: 201 });
   } catch (error) {

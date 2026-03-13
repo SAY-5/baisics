@@ -183,7 +183,7 @@ export async function POST(request: Request) {
     }
 
     // Update streak after successful save
-    const streak = await updateStreak(userId);
+    const streak = await updateStreak(userId, date);
 
     // Fetch final pulse with photos included
     const pulseWithPhotos = await prisma.dailyPulse.findUnique({

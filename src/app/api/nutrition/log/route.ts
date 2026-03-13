@@ -2,6 +2,36 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
 import { NutritionSource } from '@prisma/client';
+import { updateStreak } from '@/lib/streaks';
+import { parseUTCDateString, formatDateForAPI } from '@/lib/date-utils';
+
+export async function GET(request: Request) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const dateParam = searchParams.get('date');
+    // NutritionLog.date is @db.Date — Prisma stores/matches at midnight UTC
+    const date = dateParam ? parseUTCDateString(dateParam) : parseUTCDateString(formatDateForAPI(new Date()));
+
+    const log = await prisma.nutritionLog.findUnique({
+      where: {
+        userId_date: {
+          userId: session.user.id,
+          date,
+        },
+      },
+    });
+
+    return NextResponse.json({ log });
+  } catch (error) {
+    console.error('Error fetching nutrition log:', error);
+    return NextResponse.json({ error: 'Failed to fetch' }, { status: 500 });
+  }
+}
 
 export async function POST(request: Request) {
   try {
@@ -32,10 +62,9 @@ export async function POST(request: Request) {
     // Compute calories from macros if not provided
     const finalCalories = hasCalories ? calories : (p * 4 + c * 4 + f * 9);
 
-    // Parse date or default to today
-    const logDate = date ? new Date(date) : new Date();
-    // Normalize to start of day (date only, no time)
-    logDate.setHours(0, 0, 0, 0);
+    // NutritionLog.date is @db.Date — Prisma stores at midnight UTC.
+    // Use UTC midnight so the stored date matches the intended calendar day.
+    const logDate = date ? parseUTCDateString(date) : parseUTCDateString(formatDateForAPI(new Date()));
 
     // Upsert - one entry per user per day (LRU: new replaces old)
     const nutritionLog = await prisma.nutritionLog.upsert({
@@ -64,6 +93,13 @@ export async function POST(request: Request) {
         notes: notes || null,
       },
     });
+
+    // Trigger streak update for this activity date
+    try {
+      await updateStreak(session.user.id, logDate);
+    } catch (streakError) {
+      console.error('Failed to update streak after nutrition log:', streakError);
+    }
 
     return NextResponse.json(nutritionLog);
   } catch (error) {

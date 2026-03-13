@@ -203,8 +203,13 @@ export function FoodLogPage({
     }
   }, [router]);
 
-  // Current selected date
+  // Current selected date — check ?date= param first, then initialDate prop, then today
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
+    const dateParam = searchParams.get('date');
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      const [y, m, d] = dateParam.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
     const date = initialDate ?? new Date();
     date.setHours(0, 0, 0, 0);
     return date;
@@ -281,6 +286,7 @@ export function FoodLogPage({
   const [recipeSidebarRefreshTrigger, setRecipeSidebarRefreshTrigger] = useState(0);
 
   const [isQuickCheckInSaving, setIsQuickCheckInSaving] = useState(false);
+  const [existingCheckIn, setExistingCheckIn] = useState<{ notes: string | null } | null>(null);
 
   // Persist check-in dismissed state in localStorage so banner doesn't reappear
   // after navigation or page refresh for the same day.
@@ -328,10 +334,16 @@ export function FoodLogPage({
     fetchPremiumStatus();
   }, []);
 
-  // When date changes, read dismissed state from localStorage for the new date
+  // When date changes, read dismissed state and check for existing check-in
   useEffect(() => {
     const key = `baisics_checkin_dismissed_${formatDateForAPI(selectedDate)}`;
     setQuickCheckInDismissed(localStorage.getItem(key) === 'true');
+
+    // Fetch existing nutrition log (quick check-in) for this date
+    fetch(`/api/nutrition/log?date=${formatDateForAPI(selectedDate)}`)
+      .then(r => r.json())
+      .then(data => setExistingCheckIn(data.log ?? null))
+      .catch(() => setExistingCheckIn(null));
   }, [selectedDate]);
 
   // Fetch entries for selected date
@@ -1173,6 +1185,8 @@ export function FoodLogPage({
       // Persist so banner doesn't reappear after navigation/refresh
       localStorage.setItem(checkInDismissedKey, 'true');
       setQuickCheckInDismissed(true);
+      // Show the logged check-in inline
+      setExistingCheckIn({ notes: adherenceNotes[adherence] });
       // Refresh to reflect the new log state
       await Promise.all([fetchEntries(), fetchSummary()]);
     } catch (err) {
@@ -1207,6 +1221,7 @@ export function FoodLogPage({
     const todayDate = new Date();
     todayDate.setHours(0, 0, 0, 0);
     const isCurrentDay = dayDate.toDateString() === todayDate.toDateString();
+    const isSelectedDay = dayDate.toDateString() === selectedDate.toDateString();
 
     return {
       day: dayOfWeek,
@@ -1219,6 +1234,7 @@ export function FoodLogPage({
       logged: day.logged,
       adherence: day.adherencePercent ?? 0,
       isToday: isCurrentDay,
+      isSelected: isSelectedDay,
     };
   });
 
@@ -1336,11 +1352,32 @@ export function FoodLogPage({
   // - No entries logged yet for this date (entryCount === 0)
   // - Not dismissed by user
   // - Data has loaded (summary is not null)
+  // - No existing check-in already logged for this date
   const entryCount = summary?.totals.entryCount ?? 0;
-  const showQuickCheckInBanner = !quickCheckInDismissed && !isLoadingEntries && !isLoadingSummary && entryCount === 0;
+  const showQuickCheckInBanner = !quickCheckInDismissed && !isLoadingEntries && !isLoadingSummary && entryCount === 0 && !existingCheckIn;
+
+  // Parse existing check-in label from notes
+  const checkInLabel = existingCheckIn?.notes?.includes('Struggled') ? 'Struggled'
+    : existingCheckIn?.notes?.includes('On track') ? 'On track'
+    : existingCheckIn?.notes?.includes('Nailed it') ? 'Nailed it'
+    : null;
+  const checkInEmoji = checkInLabel === 'Struggled' ? '😬'
+    : checkInLabel === 'On track' ? '👍'
+    : checkInLabel === 'Nailed it' ? '✅'
+    : null;
 
   // Quick check-in banner element — rendered inline in content areas of both layouts
-  const quickCheckInBanner = showQuickCheckInBanner ? (
+  const quickCheckInBanner = existingCheckIn && checkInLabel ? (
+    <div className="mx-0 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+      <div className="px-4 py-3 flex items-center gap-3">
+        <span className="text-xl">{checkInEmoji}</span>
+        <div>
+          <p className="text-sm font-medium text-[#0F172A]">Vibe check: {checkInLabel}</p>
+          <p className="text-[10px] text-[#94A3B8]">Quick check-in logged for this day</p>
+        </div>
+      </div>
+    </div>
+  ) : showQuickCheckInBanner ? (
     <div className="mx-0 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
       <div className="flex items-center justify-between px-4 pt-3 pb-1">
         <p className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wide">

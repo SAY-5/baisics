@@ -7,7 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Streak hero banner on dashboard — shows active streak count prominently above the grid (#484)
+- Streak revival via backlog — amber banner with missed-day buttons, 7-day revival window (#513)
+- Nutrition goals prompt at program activation — inline modal to set targets (#499)
+- MFP screenshot import design doc — spike/architecture only, no code (#522)
+- `?date=` URL param support for Pulse and Nutrition pages
+- `GET /api/nutrition/log` endpoint for checking existing vibe checks
+- `GET/POST /api/streak` endpoints for streak + gap data
+- `formatUTCDate()` / `parseUTCDateString()` date helpers for `@db.Date` columns
+- `NutritionLog` entries now count as qualifying streak activity
+- `WeeklyStrip` distinguishes selected date (coral fill) from today (coral ring)
+
 ### Fixed
+- UTC timezone bugs in streak date handling — `@db.Date` columns now use UTC getters (#513)
+- Food log and nutrition log POST routes now trigger `updateStreak()` for backdated entries
+- Nutrition log API saves to correct calendar day (was off-by-one in US timezones)
 - Landing page pricing: stale 3-tier ($0/$10/$20) → correct 2-tier (Free $0, Jacked $5/mo) matching `user-tiers.ts` (#452)
 - MFP comparison blog: removed "no manual logging" claims, corrected pricing, added food search/verified data/carb cycling rows (#453)
 - Nutrition-for-muscle-growth blog: softened carb cycling dismissal, added link to carb cycling guide

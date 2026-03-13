@@ -23,6 +23,8 @@ import { NutritionLogModal } from '@/components/NutritionLogModal';
 import { NutritionWidget } from '@/components/NutritionWidget';
 import { ClaimWelcomeBanner, storeWelcomeData, getWelcomeData } from '@/components/ClaimWelcomeBanner';
 import { StreakBadge } from '@/components/StreakBadge';
+import { StreakRevivalBanner } from '@/components/StreakRevivalBanner';
+import { NutritionGoalsPrompt } from '@/components/NutritionGoalsPrompt';
 import { ProgressShareCard, ProgressShareData } from '@/components/share/ProgressShareCard';
 import type { RestDayData } from '@/components/rest-day';
 import { CompletionRing, WeeklyDayIndicators, WeeklyDayLegend } from '@/components/weekly-progress';
@@ -749,7 +751,7 @@ function DashboardContent() {
   });
 
   // Update PDF generation section
-  const workoutPlan = transformToHiType(program.workoutPlans[0]);
+  const workoutPlan = program.workoutPlans[0] ? transformToHiType(program.workoutPlans[0]) : null;
 
   // Update macros display section to handle both structures
   const getMacros = (plan: WorkoutPlan | WorkoutPlanHiType) => {
@@ -881,6 +883,36 @@ function DashboardContent() {
             <span className="text-sm text-[#64748B]">Week {Math.ceil((programStats?.completedWorkouts || 0) / 3) + 1}</span>
           </div>
         </div>
+
+        {/* Streak Revival Banner — shown when user has a revivable streak gap */}
+        <StreakRevivalBanner />
+
+        {/* Nutrition Goals Prompt — shown when program has no nutrition targets */}
+        <NutritionGoalsPrompt programId={program.id} programName={program.name} />
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            STREAK HERO — only shown when there's an active streak
+        ═══════════════════════════════════════════════════════════════════ */}
+        {streak.current > 0 && (
+          <div className="flex items-center gap-3 mb-4 px-4 py-3 bg-gradient-to-r from-orange-50 to-white rounded-xl border border-orange-100">
+            <div className="flex items-center gap-1.5">
+              <span className="text-3xl font-bold text-[#0F172A]">{streak.current}</span>
+              <span className="text-2xl">🔥</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-sm font-semibold text-[#0F172A]">
+                {`day${streak.current === 1 ? '' : 's'} strong`}
+              </span>
+              <span className="text-xs text-[#64748B]">
+                {streak.longest > streak.current
+                  ? `Best: ${streak.longest} days`
+                  : streak.current >= 7
+                    ? 'Personal best — keep it going'
+                    : 'Every day counts'}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* ═══════════════════════════════════════════════════════════════════
             COMMAND CENTER - 3 COLUMN GRID (always shown, with rest day variation)
@@ -1073,21 +1105,13 @@ function DashboardContent() {
                     </div>
                   </div>
 
-                  {/* Stats Row — streak hero, workouts secondary */}
-                  <div className="flex gap-2">
-                    <div className="flex-[2] bg-orange-50 rounded-lg p-2 text-center border border-orange-100">
-                      <div className="text-lg font-bold text-[#0F172A] flex items-center justify-center gap-0.5">
-                        {streak.current} <span className="text-orange-500">🔥</span>
-                      </div>
-                      <div className="text-[10px] text-orange-600 font-medium">day streak</div>
+                  {/* Workouts this week */}
+                  <div className="bg-gray-50 rounded-lg p-2 text-center">
+                    <div className="text-base font-bold text-[#0F172A]">
+                      {weeklyCompleted}/{weeklyTarget}
                     </div>
-                    <div className="flex-1 bg-gray-50 rounded-lg p-2 text-center">
-                      <div className="text-base font-bold text-[#0F172A]">
-                        {weeklyCompleted}/{weeklyTarget}
-                      </div>
-                      <div className="text-[10px] text-gray-500">
-                        {weeklyCompleted === 0 ? 'week starts now' : 'this week'}
-                      </div>
+                    <div className="text-[10px] text-gray-500">
+                      {weeklyCompleted === 0 ? 'week starts now' : 'this week'}
                     </div>
                   </div>
                   {trialActive && (

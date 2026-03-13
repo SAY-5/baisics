@@ -1,6 +1,18 @@
 /**
  * Date utilities for consistent date handling across the app.
- * Uses LOCAL timezone - never converts to UTC.
+ *
+ * KEY CONCEPTS:
+ * - formatDateForAPI(date): extracts YYYY-MM-DD using LOCAL timezone getters.
+ *   Use for dates created from local time (e.g., new Date(), user-facing dates).
+ *
+ * - formatUTCDate(date): extracts YYYY-MM-DD using UTC getters.
+ *   Use for dates from Prisma @db.Date columns, which are always midnight UTC.
+ *
+ * - parseDateString(dateStr): creates Date at midnight LOCAL time.
+ *   Use on the client side for display/navigation.
+ *
+ * - parseUTCDateString(dateStr): creates Date at midnight UTC.
+ *   Use for Prisma @db.Date column queries (reads/writes).
  */
 
 /**
@@ -15,11 +27,31 @@ export function formatDateForAPI(date: Date): string {
 }
 
 /**
+ * Format a Date to YYYY-MM-DD string using UTC getters.
+ * Use this for dates returned by Prisma from @db.Date columns,
+ * which are always midnight UTC regardless of server timezone.
+ */
+export function formatUTCDate(date: Date): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
  * Parse a YYYY-MM-DD string to a Date object at midnight local time.
  */
 export function parseDateString(dateStr: string): Date {
   const [year, month, day] = dateStr.split('-').map(Number);
   return new Date(year, month - 1, day);
+}
+
+/**
+ * Parse a YYYY-MM-DD string to a Date at midnight UTC.
+ * Use this when querying Prisma @db.Date columns, which store dates at midnight UTC.
+ */
+export function parseUTCDateString(dateStr: string): Date {
+  return new Date(dateStr + 'T00:00:00Z');
 }
 
 /**
