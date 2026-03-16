@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Copy, Calendar, X, ChevronRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Copy, Calendar, X, ChevronRight, Upload } from 'lucide-react';
 
 export interface DateMenuProps {
   /** Current selected date */
@@ -73,6 +74,13 @@ export function DateMenu({
     setIsOpen(false);
   };
 
+  const router = useRouter();
+
+  const handleImportMFP = () => {
+    router.push('/nutrition/import');
+    setIsOpen(false);
+  };
+
   const buttonClasses = variant === 'mobile'
     ? 'p-2 hover:bg-white/10 rounded-lg transition-colors'
     : 'p-2 hover:bg-[#F1F5F9] rounded-lg transition-colors';
@@ -131,6 +139,16 @@ export function DateMenu({
               </div>
             )}
           </div>
+
+          {/* Import from MFP */}
+          <button
+            type="button"
+            onClick={handleImportMFP}
+            className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2"
+          >
+            <Upload className="w-4 h-4 text-gray-400" />
+            Import from MFP
+          </button>
 
           {/* Divider */}
           <div className="border-t border-gray-100 my-1" />
