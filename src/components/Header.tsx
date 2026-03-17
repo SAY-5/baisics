@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import Image from 'next/image';
 import { Menu, Transition } from '@headlessui/react';
-import { Fragment, useState } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAppMode } from '@/contexts/AppModeContext';
 
@@ -23,12 +23,30 @@ const CONSUMER_NAV_LINKS = [
   { href: '/blog', label: 'Blog' },
 ];
 
+const PUBLIC_NAV_LINKS = [
+  { href: '/library', label: 'Programs' },
+  { href: '/features', label: 'Features' },
+  { href: '/#pricing', label: 'Pricing' },
+  { href: '/coaches', label: 'Coaches' },
+  { href: '/blog', label: 'Blog' },
+];
+
 export default function Header() {
   const { data: session } = useSession();
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { mode, isCoach, setMode } = useAppMode();
   const pathname = usePathname();
+
+  // Close mobile menu on Escape key
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMenuOpen(false);
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isMenuOpen]);
 
   const navLinks = mode === 'coach' ? COACH_NAV_LINKS : CONSUMER_NAV_LINKS;
   const logoHref = session
@@ -180,48 +198,51 @@ export default function Header() {
                       )}
                     </button>
 
-                    {/* Mobile Menu Dropdown - Authenticated */}
+                    {/* Mobile Menu Overlay - Authenticated */}
                     {isMenuOpen && (
-                      <div className="absolute right-4 mt-2 w-48 py-2 bg-white rounded-xl shadow-lg border border-[#F1F5F9]">
-                        {/* Mobile Mode Toggle */}
-                        {isCoach && (
-                          <>
-                            <div className="flex items-center gap-1 px-3 py-2">
-                              <button
-                                onClick={() => { setMode('coach'); setIsMenuOpen(false); }}
-                                className={`flex-1 px-2 py-1 text-xs font-semibold rounded-full text-center transition-colors ${
-                                  mode === 'coach'
-                                    ? 'bg-[#FF6B6B] text-white'
-                                    : 'bg-[#F1F5F9] text-[#64748B]'
-                                }`}
-                              >
-                                Coach
-                              </button>
-                              <button
-                                onClick={() => { setMode('consumer'); setIsMenuOpen(false); }}
-                                className={`flex-1 px-2 py-1 text-xs font-semibold rounded-full text-center transition-colors ${
-                                  mode === 'consumer'
-                                    ? 'bg-[#0F172A] text-white'
-                                    : 'bg-[#F1F5F9] text-[#64748B]'
-                                }`}
-                              >
-                                Personal
-                              </button>
-                            </div>
-                            <div className="border-t border-[#F1F5F9] my-1" />
-                          </>
-                        )}
-                        {navLinks.map((link) => (
-                          <Link
-                            key={link.href}
-                            href={link.href}
-                            className="block px-4 py-2.5 text-sm font-medium text-[#475569] hover:bg-[#F8FAFC]"
-                            onClick={() => setIsMenuOpen(false)}
-                          >
-                            {link.label}
-                          </Link>
-                        ))}
-                      </div>
+                      <>
+                        <div className="fixed inset-0 z-[9998]" onClick={() => setIsMenuOpen(false)} />
+                        <div className="fixed top-16 right-4 w-48 py-2 bg-white rounded-xl shadow-lg border border-[#F1F5F9] z-[9999]">
+                          {/* Mobile Mode Toggle */}
+                          {isCoach && (
+                            <>
+                              <div className="flex items-center gap-1 px-3 py-2">
+                                <button
+                                  onClick={() => { setMode('coach'); setIsMenuOpen(false); }}
+                                  className={`flex-1 px-2 py-1 text-xs font-semibold rounded-full text-center transition-colors ${
+                                    mode === 'coach'
+                                      ? 'bg-[#FF6B6B] text-white'
+                                      : 'bg-[#F1F5F9] text-[#64748B]'
+                                  }`}
+                                >
+                                  Coach
+                                </button>
+                                <button
+                                  onClick={() => { setMode('consumer'); setIsMenuOpen(false); }}
+                                  className={`flex-1 px-2 py-1 text-xs font-semibold rounded-full text-center transition-colors ${
+                                    mode === 'consumer'
+                                      ? 'bg-[#0F172A] text-white'
+                                      : 'bg-[#F1F5F9] text-[#64748B]'
+                                  }`}
+                                >
+                                  Personal
+                                </button>
+                              </div>
+                              <div className="border-t border-[#F1F5F9] my-1" />
+                            </>
+                          )}
+                          {navLinks.map((link) => (
+                            <Link
+                              key={link.href}
+                              href={link.href}
+                              className="block px-4 py-2.5 text-sm font-medium text-[#475569] hover:bg-[#F8FAFC]"
+                              onClick={() => setIsMenuOpen(false)}
+                            >
+                              {link.label}
+                            </Link>
+                          ))}
+                        </div>
+                      </>
                     )}
                   </div>
                 </>
@@ -229,21 +250,15 @@ export default function Header() {
                 <>
                   {/* Desktop Navigation - Public */}
                   <nav className="hidden md:flex items-center gap-6">
-                    <Link href="/library" className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors">
-                      Programs
-                    </Link>
-                    <Link href="/features" className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors">
-                      Features
-                    </Link>
-                    <Link href="/#pricing" className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors">
-                      Pricing
-                    </Link>
-                    <Link href="/coaches" className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors">
-                      Coaches
-                    </Link>
-                    <Link href="/blog" className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors">
-                      Blog
-                    </Link>
+                    {PUBLIC_NAV_LINKS.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        className="text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors"
+                      >
+                        {link.label}
+                      </Link>
+                    ))}
                   </nav>
 
                   {/* Mobile Menu Button - Public */}
@@ -264,55 +279,33 @@ export default function Header() {
                       )}
                     </button>
 
-                    {/* Mobile Menu Dropdown - Public */}
+                    {/* Mobile Menu Overlay - Public */}
                     {isMenuOpen && (
-                      <div className="absolute right-0 mt-2 w-48 py-2 bg-white rounded-xl shadow-lg border border-[#F1F5F9]">
-                        <Link
-                          href="/library"
-                          className="block px-4 py-2.5 text-sm font-medium text-[#475569] hover:bg-[#F8FAFC]"
-                          onClick={() => setIsMenuOpen(false)}
-                        >
-                          Programs
-                        </Link>
-                        <Link
-                          href="/features"
-                          className="block px-4 py-2.5 text-sm font-medium text-[#475569] hover:bg-[#F8FAFC]"
-                          onClick={() => setIsMenuOpen(false)}
-                        >
-                          Features
-                        </Link>
-                        <Link
-                          href="/#pricing"
-                          className="block px-4 py-2.5 text-sm font-medium text-[#475569] hover:bg-[#F8FAFC]"
-                          onClick={() => setIsMenuOpen(false)}
-                        >
-                          Pricing
-                        </Link>
-                        <Link
-                          href="/coaches"
-                          className="block px-4 py-2.5 text-sm font-medium text-[#475569] hover:bg-[#F8FAFC]"
-                          onClick={() => setIsMenuOpen(false)}
-                        >
-                          Coaches
-                        </Link>
-                        <Link
-                          href="/blog"
-                          className="block px-4 py-2.5 text-sm font-medium text-[#475569] hover:bg-[#F8FAFC]"
-                          onClick={() => setIsMenuOpen(false)}
-                        >
-                          Blog
-                        </Link>
-                        <div className="border-t border-[#F1F5F9] my-1" />
-                        <button
-                          onClick={() => {
-                            setIsMenuOpen(false);
-                            signIn();
-                          }}
-                          className="block w-full text-left px-4 py-2.5 text-sm font-medium text-[#FF6B6B] hover:bg-[#F8FAFC]"
-                        >
-                          Log in
-                        </button>
-                      </div>
+                      <>
+                        <div className="fixed inset-0 z-[9998]" onClick={() => setIsMenuOpen(false)} />
+                        <div className="fixed top-16 right-4 w-48 py-2 bg-white rounded-xl shadow-lg border border-[#F1F5F9] z-[9999]">
+                          {PUBLIC_NAV_LINKS.map((link) => (
+                            <Link
+                              key={link.href}
+                              href={link.href}
+                              className="block px-4 py-2.5 text-sm font-medium text-[#475569] hover:bg-[#F8FAFC]"
+                              onClick={() => setIsMenuOpen(false)}
+                            >
+                              {link.label}
+                            </Link>
+                          ))}
+                          <div className="border-t border-[#F1F5F9] my-1" />
+                          <button
+                            onClick={() => {
+                              setIsMenuOpen(false);
+                              signIn();
+                            }}
+                            className="block w-full text-left px-4 py-2.5 text-sm font-medium text-[#FF6B6B] hover:bg-[#F8FAFC]"
+                          >
+                            Log in
+                          </button>
+                        </div>
+                      </>
                     )}
                   </div>
 

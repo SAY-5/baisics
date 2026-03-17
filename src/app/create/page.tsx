@@ -866,7 +866,7 @@ Wednesday - Deadlift 1x5, OHP 3x5, Pullups 3x8`}
                   >
                     <div className="text-left">
                       <h3 className="font-semibold text-[#0F172A]">
-                        Day {workout.dayNumber}: {workout.name}
+                        {workout.name}
                       </h3>
                       {workout.focus && (
                         <p className="text-sm text-[#64748B]">{workout.focus}</p>

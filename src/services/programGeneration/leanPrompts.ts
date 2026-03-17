@@ -131,6 +131,7 @@ Return JSON:
   "description": "1-2 sentences",
   "phases": [{
     "name": "Phase name",
+    "durationWeeks": ${weeksPerPhase},
     "focus": "1 sentence focus",
     "splitType": "Full Body | Upper/Lower | Push/Pull/Legs",
     "workouts": [{
@@ -226,6 +227,7 @@ IMPORTANT: Only use slugs from the list above. Do not invent exercises.
 Return JSON for this phase only:
 {
   "name": "Phase name",
+  "durationWeeks": ${weeksPerPhase},
   "focus": "1 sentence",
   "splitType": "Full Body | Upper/Lower | Push/Pull/Legs",
   "workouts": [{

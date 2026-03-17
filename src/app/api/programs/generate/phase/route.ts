@@ -423,6 +423,9 @@ async function savePhaseToDatabase(
   await prisma.workoutPlan.create({
     data: {
       phase: phase.phaseNumber,
+      phaseName: phase.name,
+      phaseDurationWeeks: phase.durationWeeks,
+      splitType: phase.splitType,
       bodyFatPercentage: 0,
       muscleMassDistribution: 'Balanced',
       dailyCalories: phase.nutrition.dailyCalories,
@@ -430,6 +433,7 @@ async function savePhaseToDatabase(
       carbGrams: phase.nutrition.macros.carbs,
       fatGrams: phase.nutrition.macros.fats,
       daysPerWeek: phase.workouts.length,
+      progressionProtocol: phase.progressionProtocol ?? [],
       phaseExplanation: phase.explanation,
       phaseExpectations: phase.expectations,
       phaseKeyPoints: phase.keyPoints,

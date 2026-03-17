@@ -255,7 +255,7 @@ function WorkoutSection({ workout }: { workout: Workout }) {
         onClick={() => setExpanded(!expanded)}
         className="w-full px-2 py-1 bg-gray-750 text-left flex justify-between items-center text-sm"
       >
-        <span>Day {workout.dayNumber}: {workout.name}</span>
+        <span>{workout.name}</span>
         <span className="text-gray-500">{workout.exercises?.length || 0} exercises</span>
       </button>
 

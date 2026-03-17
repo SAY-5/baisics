@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `WeeklyStrip` distinguishes selected date (coral fill) from today (coral ring)
 
 ### Fixed
+- Program page "Day 1 - Day 1" naming duplication — removed redundant prefix across dashboard, program, create, compare pages (#550)
+- Mobile nav z-index — menu now renders above all page content via fixed overlay (#550)
+- Program phase grouping — workouts grouped by phase with headers and duration subtitle (#550)
+- Phase progression — current-workout API reads `current_phase`, advances after full rotation (#550)
+- NULL `phase_duration_weeks` — AI prompts now request duration, enrichment defaults to 4 weeks (#550)
+- `scripts/sync-user-from-prod.ts` — reusable tool to pull user data from prod for local debugging
 - UTC timezone bugs in streak date handling — `@db.Date` columns now use UTC getters (#513)
 - Food log and nutrition log POST routes now trigger `updateStreak()` for backdated entries
 - Nutrition log API saves to correct calendar day (was off-by-one in US timezones)

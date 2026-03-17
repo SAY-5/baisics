@@ -11,6 +11,9 @@ interface ProgramOverview {
   createdBy: string;
   workoutPlans: {
     id: string;
+    phase: number;
+    phaseName: string | null;
+    phaseDurationWeeks: number | null;
     proteinGrams: number;
     carbGrams: number;
     fatGrams: number;
@@ -64,13 +67,18 @@ export async function GET(
         isTemplate: true,
         createdBy: true,
         workoutPlans: {
+          orderBy: { phase: 'asc' },
           select: {
             id: true,
+            phase: true,
+            phaseName: true,
+            phaseDurationWeeks: true,
             proteinGrams: true,
             carbGrams: true,
             fatGrams: true,
             dailyCalories: true,
             workouts: {
+              orderBy: { dayNumber: 'asc' },
               select: {
                 id: true,
                 name: true,

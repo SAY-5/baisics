@@ -59,6 +59,7 @@ export interface SlimNutrition {
  */
 export interface SlimPhase {
   name: string;
+  durationWeeks?: number; // Weeks for this phase (default: 4)
   focus: string;          // 1 sentence
   splitType: string;
   workouts: SlimWorkout[];

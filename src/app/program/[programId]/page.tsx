@@ -50,6 +50,9 @@ interface Workout {
 
 interface WorkoutPlan {
   id: string;
+  phase: number;
+  phaseName: string | null;
+  phaseDurationWeeks: number | null;
   workouts: Workout[];
   proteinGrams: number;
   carbGrams: number;
@@ -76,6 +79,9 @@ interface EditableWorkout extends Omit<Workout, 'exercises'> {
   exercises: EditableExercise[];
   _nameModified?: boolean;
   _focusModified?: boolean;
+  _phase?: number;
+  _phaseName?: string | null;
+  _phaseDurationWeeks?: number | null;
 }
 
 function formatRestPeriod(seconds: number | null | undefined): string {
@@ -101,6 +107,25 @@ function formatMeasure(exercise: Exercise): string {
     return `${exercise.reps} reps`;
   }
   return '';
+}
+
+interface PhaseGroup {
+  phase: number;
+  phaseName: string | null;
+  durationWeeks: number | null;
+  workouts: (Workout | EditableWorkout)[];
+}
+
+function buildPhaseGroupsFromEditable(workouts: EditableWorkout[]): PhaseGroup[] {
+  const phaseMap = new Map<number, PhaseGroup>();
+  for (const w of workouts) {
+    const phase = w._phase ?? 1;
+    if (!phaseMap.has(phase)) {
+      phaseMap.set(phase, { phase, phaseName: w._phaseName ?? null, durationWeeks: w._phaseDurationWeeks ?? null, workouts: [] });
+    }
+    phaseMap.get(phase)!.workouts.push(w);
+  }
+  return Array.from(phaseMap.values()).sort((a, b) => a.phase - b.phase);
 }
 
 // Sortable Exercise Row Component
@@ -362,7 +387,10 @@ export default function ProgramPage() {
       const workouts = program.workoutPlans.flatMap(plan =>
         plan.workouts.map(w => ({
           ...w,
-          exercises: w.exercises.map(e => ({ ...e }))
+          exercises: w.exercises.map(e => ({ ...e })),
+          _phase: plan.phase,
+          _phaseName: plan.phaseName,
+          _phaseDurationWeeks: plan.phaseDurationWeeks,
         }))
       );
       setEditableWorkouts(workouts);
@@ -616,9 +644,16 @@ export default function ProgramPage() {
     );
   }
 
-  const workouts = isEditMode
-    ? editableWorkouts
-    : program.workoutPlans.flatMap(plan => plan.workouts);
+  // Build phase-grouped workout structure
+  const phaseGroups = isEditMode
+    ? buildPhaseGroupsFromEditable(editableWorkouts)
+    : program.workoutPlans.map(plan => ({
+        phase: plan.phase,
+        phaseName: plan.phaseName,
+        durationWeeks: plan.phaseDurationWeeks,
+        workouts: plan.workouts as (Workout | EditableWorkout)[],
+      }));
+  const hasMultiplePhases = phaseGroups.length > 1;
 
   return (
     <MainLayout>
@@ -697,7 +732,23 @@ export default function ProgramPage() {
 
           {/* Workouts List */}
           <div className="space-y-4">
-            {workouts.map((workout) => {
+            {phaseGroups.map((group) => (
+              <div key={group.phase}>
+                {hasMultiplePhases && (
+                  <div className="flex items-center gap-3 mb-3 mt-6 first:mt-0">
+                    <div>
+                      <h2 className="text-lg font-bold text-[#0F172A]">
+                        {group.phaseName || `Phase ${group.phase}`}
+                      </h2>
+                      {group.durationWeeks && (
+                        <p className="text-sm text-[#64748B]">~{group.durationWeeks} weeks</p>
+                      )}
+                    </div>
+                    <div className="flex-1 h-px bg-[#E2E8F0] self-center" />
+                  </div>
+                )}
+                <div className="space-y-4">
+            {group.workouts.map((workout) => {
               const isExpanded = expandedWorkouts.has(workout.id);
               const visibleExercises = isEditMode
                 ? (workout as EditableWorkout).exercises.filter(e => !e._deleted)
@@ -722,7 +773,6 @@ export default function ProgramPage() {
                       <div>
                         {isEditMode ? (
                           <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                            <span className="text-[#64748B] text-sm">Day {workout.dayNumber} -</span>
                             <input
                               type="text"
                               value={workout.name}
@@ -732,7 +782,7 @@ export default function ProgramPage() {
                           </div>
                         ) : (
                           <h3 className="font-semibold text-[#0F172A]">
-                            Day {workout.dayNumber} - {workout.name}
+                            {workout.name}
                           </h3>
                         )}
                         {isEditMode ? (
@@ -859,6 +909,9 @@ export default function ProgramPage() {
                 </div>
               );
             })}
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* Edit Mode Footer */}

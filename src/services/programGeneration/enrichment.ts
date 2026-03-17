@@ -668,7 +668,7 @@ async function enrichPhase(
   return {
     phaseNumber,
     name: slim.name,
-    durationWeeks: 4, // Standard phase length
+    durationWeeks: slim.durationWeeks ?? 4,
     focus: slim.focus,
     explanation: `Phase ${phaseNumber} focuses on ${slim.focus.toLowerCase()}. ${slim.splitType} split optimizes recovery between sessions.`,
     expectations,

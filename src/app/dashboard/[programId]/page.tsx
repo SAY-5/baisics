@@ -981,7 +981,7 @@ function DashboardContent() {
                       onClick={() => setIsWorkoutSelectorOpen(!isWorkoutSelectorOpen)}
                       className="inline-flex items-center gap-2 group text-xl font-bold text-[#0F172A] hover:text-[#FF6B6B] transition-colors"
                     >
-                      Day {selectedWorkout.dayNumber}: {selectedWorkout.name}
+                      {selectedWorkout.name}
                       <svg className={`w-4 h-4 text-[#94A3B8] group-hover:text-[#FF6B6B] transition-transform ${isWorkoutSelectorOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                       </svg>
@@ -996,7 +996,7 @@ function DashboardContent() {
                             className={`w-full text-left px-4 py-3 transition-colors ${workout.id === selectedWorkoutId ? 'bg-[#F8FAFC]' : ''} hover:bg-[#F8FAFC]`}
                           >
                             <div className="flex items-center gap-2">
-                              <span className="font-medium text-[#0F172A]">Day {workout.dayNumber}: {workout.name}</span>
+                              <span className="font-medium text-[#0F172A]">{workout.name}</span>
                               {workout.id === currentWorkout.nextWorkout.id && (
                                 <span className="text-xs bg-[#FFE5E5] text-[#FF6B6B] px-2 py-0.5 rounded-full">Next</span>
                               )}
