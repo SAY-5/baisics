@@ -213,6 +213,7 @@ export default function LandingPageV3() {
 
               <nav className="hidden md:flex items-center gap-8">
                 <Link href="#examples" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Examples</Link>
+                <Link href="/features" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Features</Link>
                 <Link href="#pricing" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Pricing</Link>
                 <Link href="/tools/tdee" className="text-sm font-medium text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Free Tools</Link>
               </nav>
@@ -525,7 +526,7 @@ export default function LandingPageV3() {
                   </svg>
                 </div>
                 <h3 className="text-xl font-bold text-[var(--color-navy)] mb-3">A Real Program</h3>
-                <p className="text-[var(--color-gray-500)]">Not a template. Phases, progression, deload weeks—structured for your specific goals and timeline.</p>
+                <p className="text-[var(--color-gray-500)]">Not a template. Phases, progression, deload weeks, and nutrition targets set when you start — structured for your specific goals and timeline.</p>
               </div>
 
               <div className="relative p-8 bg-white rounded-2xl border border-[var(--color-gray-200)] shadow-sm">
@@ -547,7 +548,33 @@ export default function LandingPageV3() {
                   </svg>
                 </div>
                 <h3 className="text-xl font-bold text-[var(--color-navy)] mb-3">Food Logging & Nutrition</h3>
-                <p className="text-[var(--color-gray-500)]">Log what you eat with smart search and a verified food database. Track macros daily, see how you&apos;re hitting your targets, and paste plain-text recipes for instant breakdowns.</p>
+                <p className="text-[var(--color-gray-500)]">Log what you eat. Scan a barcode, snap a nutrition label, or search by name. Verified food data, real serving sizes, and instant macro math.</p>
+              </div>
+            </div>
+
+            {/* Switcher / Import */}
+            <div className="grid md:grid-cols-2 gap-6 mb-8">
+              <div className="relative p-8 bg-white rounded-2xl border border-[var(--color-gray-200)] shadow-sm">
+                <span className="absolute top-4 right-4 px-2 py-1 bg-[var(--color-green-light)] text-[var(--color-green)] text-xs font-bold rounded-full uppercase tracking-wide">Free</span>
+                <div className="w-16 h-16 bg-[var(--color-coral-light)] rounded-2xl flex items-center justify-center mb-5">
+                  <svg className="w-8 h-8 text-[var(--color-coral)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-bold text-[var(--color-navy)] mb-3">Import from MyFitnessPal</h3>
+                <p className="text-[var(--color-gray-500)]">Switching from MFP? Screenshot your diary, drop it in Baisics, and AI parses every entry into your food log. No manual re-entry. Your history follows you.</p>
+              </div>
+
+              <div className="relative p-8 bg-white rounded-2xl border border-[var(--color-gray-200)] shadow-sm">
+                <span className="absolute top-4 right-4 px-2 py-1 bg-[var(--color-green-light)] text-[var(--color-green)] text-xs font-bold rounded-full uppercase tracking-wide">Free</span>
+                <div className="w-16 h-16 bg-[var(--color-coral-light)] rounded-2xl flex items-center justify-center mb-5">
+                  <svg className="w-8 h-8 text-[var(--color-coral)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-bold text-[var(--color-navy)] mb-3">No-Anxiety Streaks</h3>
+                <p className="text-[var(--color-gray-500)]">Your streak tracks showing up — a workout, a food log, even a quick vibe check. Miss a day? You get 7 days to fill it in. No reset. No guilt.</p>
               </div>
             </div>
 

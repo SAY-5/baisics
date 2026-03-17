@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Marketing: barcode + label scanning added to landing page and features page (#553)
+- Marketing: MFP screenshot import cards on landing page and features page (#554)
+- Marketing: streak copy updated for accuracy (7-day revival mechanic) + added to landing page (#555)
+- Marketing: nutrition targets added to program builder copy (#556)
+- Marketing: /features link in landing nav, /blog link in features footer (#557)
 - MFP screenshot import — upload MFP diary screenshots, Vision AI parses into food log entries with review/edit flow (#543)
 - Blog: "Why I Switched from MyFitnessPal" — first-person migration narrative linking all 5 MFP cluster posts (#512)
 - Streak hero banner on dashboard — shows active streak count prominently above the grid (#484)

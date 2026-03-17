@@ -12,7 +12,7 @@ const HERO_FEATURES = [
   {
     id: 'ai-program-builder',
     title: 'AI Program Builder',
-    description: 'Chat naturally about your goals, experience, and schedule. Our AI builds you a personalized workout program in minutes, not hours.',
+    description: 'Chat naturally about your goals, experience, and schedule. Our AI builds you a personalized workout program with nutrition targets in minutes, not hours.',
     screenshot: '/features/ai-program-builder.png',
     category: 'Core',
   },
@@ -57,8 +57,15 @@ const MORE_FEATURES = [
   {
     id: 'nutrition-tracking',
     title: 'Food Logging & Nutrition',
-    description: 'Log meals with smart fuzzy search across a verified food database. Track daily macros against your targets. Paste any plain-text recipe and get an instant nutritional breakdown.',
+    description: 'Log what you eat. Scan a barcode, snap a nutrition label, or search by name. Verified food data, real serving sizes, and instant macro math. Paste any recipe for a full breakdown.',
     screenshot: '/features/nutrition-tracking.png',
+    category: 'Nutrition',
+  },
+  {
+    id: 'mfp-import',
+    title: 'Import from MyFitnessPal',
+    description: "Switching from MFP? Screenshot your diary, drop it in Baisics, and AI parses every entry into your food log. No manual re-entry. Your history follows you.",
+    screenshot: '/features/nutrition-tracking.png', // TODO: replace with MFP import screenshot
     category: 'Nutrition',
   },
   {
@@ -260,8 +267,8 @@ export default function FeaturesPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                   </svg>
                 </div>
-                <h3 className="text-lg font-bold text-[var(--color-navy)] mb-2">No Anxiety Streaks</h3>
-                <p className="text-[var(--color-gray-500)]">We celebrate progress, not perfection. Miss a day? Life happens. Your streak doesn&apos;t break, it pauses.</p>
+                <h3 className="text-lg font-bold text-[var(--color-navy)] mb-2">No-Anxiety Streaks</h3>
+                <p className="text-[var(--color-gray-500)]">Your streak tracks showing up — a workout, a food log, even a quick vibe check. Miss a day? You get 7 days to fill it in. No reset. No guilt.</p>
               </div>
               <div className="p-6">
                 <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-[var(--color-coral-light)] flex items-center justify-center">
@@ -326,6 +333,7 @@ export default function FeaturesPage() {
                 <Link href="/" className="text-sm text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Home</Link>
                 <Link href="/templates" className="text-sm text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Templates</Link>
                 <Link href="/coaches" className="text-sm text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Coaches</Link>
+                <Link href="/blog" className="text-sm text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Blog</Link>
                 <Link href="/privacy" className="text-sm text-[var(--color-gray-500)] hover:text-[var(--color-navy)] transition-colors">Privacy</Link>
               </nav>
 
