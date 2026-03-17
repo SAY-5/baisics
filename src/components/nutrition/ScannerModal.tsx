@@ -63,8 +63,12 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
   const stopCamera = useCallback(() => {
     if (scannerRef.current) {
       try {
-        scannerRef.current.stop().catch(() => {});
-      } catch {}
+        scannerRef.current.stop().catch((err: unknown) => {
+          console.warn('Scanner stop failed:', err);
+        });
+      } catch (err) {
+        console.warn('Scanner stop threw:', err);
+      }
       scannerRef.current = null;
     }
     if (streamRef.current) {
@@ -108,25 +112,37 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
           setPhase('looking-up');
 
           try {
-            await scanner.stop().catch(() => {});
-          } catch {}
+            await scanner.stop();
+          } catch (err) {
+            console.warn('Scanner stop after decode:', err);
+          }
 
           // Lookup barcode
           try {
             const res = await fetch(`/api/foods/barcode?code=${encodeURIComponent(decodedText)}`);
-            if (res.ok) {
-              const data = await res.json();
-              if (data.found) {
-                setFood(data.food);
-                populateEdit(data.food);
-                setPhase('result');
-                return;
-              }
+            if (res.status === 404) {
+              // Barcode genuinely not in DB
+              setPhase('barcode-miss');
+              return;
             }
-            // Not found
-            setPhase('barcode-miss');
-          } catch {
-            setPhase('barcode-miss');
+            if (!res.ok) {
+              // Server/network error — don't misreport as "not found"
+              setErrorMsg(`Barcode lookup failed (${res.status}). Check your connection.`);
+              setPhase('error');
+              return;
+            }
+            const data = await res.json();
+            if (data.found) {
+              setFood(data.food);
+              populateEdit(data.food);
+              setPhase('result');
+            } else {
+              setPhase('barcode-miss');
+            }
+          } catch (err) {
+            console.warn('Barcode lookup failed:', err);
+            setErrorMsg('Could not look up barcode. Check your connection.');
+            setPhase('error');
           }
         },
         () => {
@@ -134,9 +150,9 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
         }
       );
     } catch (err) {
-      console.error('Failed to start barcode scanner:', err);
-      // If camera permission denied or not available, go straight to capture mode
-      setPhase('capturing');
+      console.warn('Failed to start barcode scanner:', err);
+      setErrorMsg('Camera access required. Please allow camera permissions in your browser settings.');
+      setPhase('error');
     }
   }, []);
 
@@ -188,13 +204,22 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
   };
 
   const captureAndParse = async () => {
-    if (!videoRef.current || !canvasRef.current) return;
+    if (!videoRef.current || !canvasRef.current) {
+      toast.error('Camera not ready. Please wait and try again.');
+      return;
+    }
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
-    canvas.getContext('2d')?.drawImage(video, 0, 0);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      setErrorMsg('Failed to capture image. Try refreshing.');
+      setPhase('error');
+      return;
+    }
+    ctx.drawImage(video, 0, 0);
 
     const base64 = canvas.toDataURL('image/jpeg', 0.8);
 
@@ -208,6 +233,17 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image: base64 }),
       });
+
+      if (!res.ok) {
+        let message = `Label scan failed (${res.status})`;
+        try {
+          const err = await res.json();
+          message = err.error || message;
+        } catch {}
+        setErrorMsg(message);
+        setPhase('error');
+        return;
+      }
 
       const result: LabelScanResult = await res.json();
 

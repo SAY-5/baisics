@@ -697,23 +697,28 @@ export function FoodLogPage({
     barcode?: string
   ) => {
     // Log the food entry
-    await addFoodEntry({
-      name: food.name,
-      calories: food.calories,
-      protein: food.protein,
-      carbs: food.carbs,
-      fat: food.fat,
-      servingSize: food.servingSize || 1,
-      servingUnit: food.servingUnit || 'serving',
-      meal: parseTargetMeal,
-      source: food.source,
-    });
-    toast.success(`Logged: ${food.name}`);
+    try {
+      await addFoodEntry({
+        name: food.name,
+        calories: food.calories,
+        protein: food.protein,
+        carbs: food.carbs,
+        fat: food.fat,
+        servingSize: food.servingSize || 1,
+        servingUnit: food.servingUnit || 'serving',
+        meal: parseTargetMeal,
+        source: food.source,
+      });
+      toast.success(`Logged: ${food.name}`);
+    } catch (err) {
+      toast.error('Failed to log food. Please try again.');
+      return;
+    }
 
-    // Save as QuickFood if requested
+    // Save as QuickFood if requested (best-effort)
     if (saveAsQuickFood) {
       try {
-        await fetch('/api/quick-foods', {
+        const res = await fetch('/api/quick-foods', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -726,9 +731,12 @@ export function FoodLogPage({
             barcode: barcode || null,
           }),
         });
+        if (!res.ok) {
+          toast.error('Food logged, but could not save to quick-add list.');
+        }
         await fetchQuickFoods();
       } catch (err) {
-        console.error('Failed to save QuickFood from scan:', err);
+        toast.error('Food logged, but could not save to quick-add list.');
       }
     }
   };

@@ -108,7 +108,8 @@ export async function POST(request: NextRequest) {
         error: parsed.error || null,
       };
       return NextResponse.json(result);
-    } catch {
+    } catch (parseError) {
+      console.error('Label scan: AI response parsing failed:', parseError, 'Raw prefix:', textContent.text.slice(0, 300));
       return NextResponse.json({
         name: null, brand: null, servingSize: null,
         calories: null, protein: null, carbs: null, fat: null,
