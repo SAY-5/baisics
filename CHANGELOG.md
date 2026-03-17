@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- MFP screenshot import — upload MFP diary screenshots, Vision AI parses into food log entries with review/edit flow (#543)
+- Blog: "Why I Switched from MyFitnessPal" — first-person migration narrative linking all 5 MFP cluster posts (#512)
 - Streak hero banner on dashboard — shows active streak count prominently above the grid (#484)
 - Streak revival via backlog — amber banner with missed-day buttons, 7-day revival window (#513)
 - Nutrition goals prompt at program activation — inline modal to set targets (#499)
