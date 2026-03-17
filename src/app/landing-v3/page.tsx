@@ -82,14 +82,20 @@ const PRICING_TIERS = [
     name: 'Free',
     price: 0,
     period: 'forever',
-    description: 'Everything you need to start training',
+    description: 'Core features that actually matter — free forever',
     features: [
       'AI workout programs (4/month)',
       'Workout logging & tracking',
-      'Nutrition logging & macro targets',
+      'Nutrition logging & macro tracking',
+      'Barcode & label scanning',
+      'MFP screenshot import',
+      'Food staples (one-tap repeat meals)',
       'Exercise library access',
+      'Check-ins & progress photos',
       'Program import',
     ],
+    moreLabel: '+ streaks, vibe checks, recipe import, and more',
+    moreHref: '/features',
     cta: 'Start Free',
     highlighted: false,
   },
@@ -101,12 +107,15 @@ const PRICING_TIERS = [
     features: [
       'Everything in Free',
       'Unlimited program generations',
+      'Unlimited active programs',
       'Carb cycling (auto training/rest macros)',
       'AI meal plans with dietary filters',
+      '7-day meal plans (vs 1-day free)',
       'Shopping lists',
       'Check-in reminders',
       'Live workout coach',
       'Program library & history',
+      'Body fat estimator',
     ],
     cta: 'Start Free Trial',
     highlighted: false,
@@ -736,6 +745,15 @@ export default function LandingPageV3() {
                       </li>
                     ))}
                   </ul>
+
+                  {tier.moreLabel && (
+                    <Link
+                      href={tier.moreHref || '/features'}
+                      className={`block mt-3 text-sm font-medium ${tier.highlighted ? 'text-[var(--color-coral)]' : 'text-[var(--color-coral)]'} hover:underline`}
+                    >
+                      {tier.moreLabel} &rarr;
+                    </Link>
+                  )}
 
                   <button
                     onClick={() => tier.name === 'Jacked' ? router.push('/hi?tier=jacked') : handleGetStarted()}

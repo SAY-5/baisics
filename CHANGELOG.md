@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Page: /mission — public-facing brand principles and belief statement (#562)
 - Page: /promise — standalone free tier commitment page (#560)
 - Redesign: /features restructured into workflow-based "How It Works" page (#561)
+- Marketing: pricing tier audit — Free tier expanded to 9 features, Jacked to 11, "see all features" link (#472)
 - Marketing: barcode + label scanning added to landing page and features page (#553)
 - Marketing: MFP screenshot import cards on landing page and features page (#554)
 - Marketing: streak copy updated for accuracy (7-day revival mechanic) + added to landing page (#555)
