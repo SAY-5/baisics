@@ -3,91 +3,207 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import Image from 'next/image';
 import Header from '@/components/Header';
 
-// Feature catalog page following v2a style guide
+// How It Works — workflow-based feature page (v2a style guide)
 
-const HERO_FEATURES = [
+const NUTRITION_FEATURES = [
   {
-    id: 'ai-program-builder',
-    title: 'AI Program Builder',
-    description: 'Chat naturally about your goals, experience, and schedule. Our AI builds you a personalized workout program with nutrition targets in minutes, not hours.',
-    screenshot: '/features/ai-program-builder.png',
-    category: 'Core',
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+    ),
+    title: 'Smart Search',
+    desc: 'Type a few letters, pick your food. Verified data, real serving sizes.',
   },
   {
-    id: 'workout-logging',
-    title: 'Workout Logging',
-    description: 'Track every set, rep, and weight during your workout. See your PRs and last session data right where you need it.',
-    screenshot: '/features/workout-logging-mobile.png',
-    category: 'Core',
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+      </svg>
+    ),
+    title: 'Barcode Scanning',
+    desc: 'Scan the package. Done.',
   },
   {
-    id: 'progress-dashboard',
-    title: 'Progress Dashboard',
-    description: "Your command center for training. See today's workout, track your streak, and monitor your progress all in one place.",
-    screenshot: '/features/progress-dashboard.png',
-    category: 'Core',
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    ),
+    title: 'Nutrition Label Scanning',
+    desc: 'Snap a photo of the label. AI reads the macros for you.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+      </svg>
+    ),
+    title: 'Food Staples',
+    desc: 'One-tap repeat foods. Your usual breakfast in two seconds.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+      </svg>
+    ),
+    title: 'MFP Screenshot Import',
+    desc: 'Screenshot your MyFitnessPal diary. Drop it in. AI parses every entry.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+      </svg>
+    ),
+    title: 'Recipe URL Import',
+    desc: 'Paste any recipe link. Get a full macro breakdown instantly.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+      </svg>
+    ),
+    title: 'Custom Foods',
+    desc: 'Can\'t find it? Create your own entry in seconds.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+      </svg>
+    ),
+    title: 'Macros Are Free',
+    desc: 'Calorie and macro tracking is core to your health. It\'s free. Always.',
   },
 ];
 
-const MORE_FEATURES = [
+const TRAINING_FEATURES = [
   {
-    id: 'import-program',
-    title: 'Import or Create Your Own',
-    description: 'Already have a program? Paste it, upload a file, or even just talk through it. We\'ll turn any workout into a trackable program.',
-    screenshot: '/features/import-program.png',
-    category: 'Core',
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+      </svg>
+    ),
+    title: 'AI Program Builder',
+    desc: 'Tell it your goals, schedule, and equipment. Get a real program in minutes.',
   },
   {
-    id: 'templates-library',
-    title: 'Templates Library',
-    description: 'Browse proven programs from PPL to 5/3/1 to full-body splits. Find one that fits your schedule and goals, customize it your way.',
-    screenshot: '/features/templates-library.png',
-    category: 'Core',
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+      </svg>
+    ),
+    title: 'Phases & Nutrition Targets',
+    desc: 'Your program evolves. Macros adjust with each phase automatically.',
   },
   {
-    id: 'ai-trainer-chat',
-    title: 'AI Trainer Chat',
-    description: 'Get real-time answers about form, exercise swaps, and programming questions. Like having a trainer in your pocket.',
-    screenshot: '/features/ai-trainer-chat.png',
-    category: 'AI',
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+      </svg>
+    ),
+    title: 'Workout Logging',
+    desc: 'Track sets, reps, and weight. See your PRs and last session right there.',
   },
   {
-    id: 'nutrition-tracking',
-    title: 'Food Logging & Nutrition',
-    description: 'Log what you eat. Scan a barcode, snap a nutrition label, or search by name. Verified food data, real serving sizes, and instant macro math. Paste any recipe for a full breakdown.',
-    screenshot: '/features/nutrition-tracking.png',
-    category: 'Nutrition',
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
+      </svg>
+    ),
+    title: 'Off-Script & Freestyle',
+    desc: 'Went rogue at the gym? Log it anyway. Every rep counts.',
   },
   {
-    id: 'mfp-import',
-    title: 'Import from MyFitnessPal',
-    description: "Switching from MFP? Screenshot your diary, drop it in Baisics, and AI parses every entry into your food log. No manual re-entry. Your history follows you.",
-    screenshot: '/features/nutrition-tracking.png', // TODO: replace with MFP import screenshot
-    category: 'Nutrition',
-  },
-  {
-    id: 'meal-prep',
-    title: 'Meal Plans & Carb Cycling',
-    description: 'Generate meal plans that hit your macros. Jacked members get carb cycling with auto-calculated training and rest day targets, dietary filters, and shopping lists.',
-    screenshot: '/features/meal-prep.png',
-    category: 'Nutrition',
-  },
-  {
-    id: 'check-in',
-    title: 'Check-ins & Progress Photos',
-    description: 'Track measurements, take progress photos, and see your transformation over time. We celebrate progress, not perfection.',
-    screenshot: '/features/check-in.png',
-    category: 'Progress',
-  },
-  {
-    id: 'exercise-library',
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+      </svg>
+    ),
     title: 'Exercise Library',
-    description: '500+ exercises with video demos, muscle group targeting, and smart suggestions based on your equipment.',
-    screenshot: '/features/exercise-library.png',
-    category: 'Core',
+    desc: '500+ exercises with demos and muscle targeting. Find what you need.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+      </svg>
+    ),
+    title: 'Program Import & Upload',
+    desc: 'Already have a program? Paste it, upload it, or talk through it.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+      </svg>
+    ),
+    title: 'Gym Buddy',
+    desc: 'AI trainer in your pocket. Form checks, exercise swaps, real answers.',
+  },
+];
+
+const CONSISTENCY_FEATURES = [
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+      </svg>
+    ),
+    title: 'No-Anxiety Streaks',
+    desc: 'Miss a day? You get 7 days to fill it in. No reset. No guilt trip.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    ),
+    title: 'Vibe Checks',
+    desc: 'Rate your sleep, stress, and energy. That counts as showing up.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+    ),
+    title: 'Recovery Screens',
+    desc: 'Been away a while? We ask what changed, not why you failed.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+      </svg>
+    ),
+    title: 'Gentle Nudges',
+    desc: 'A quiet email if you go missing. Not a guilt trip. Just a check-in.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+    ),
+    title: 'Weekly Adherence',
+    desc: '5 of 7 days is a great week. We measure the week, not the day.',
+  },
+  {
+    icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    ),
+    title: 'Progress Photos & Check-ins',
+    desc: 'See your transformation over time. We celebrate progress, not perfection.',
   },
 ];
 
@@ -157,56 +273,44 @@ export default function FeaturesPage() {
 
           <div className="max-w-4xl mx-auto text-center relative z-10">
             <div className="inline-block px-4 py-2 bg-[var(--color-coral-light)] rounded-full mb-6 animate-in stagger-1">
-              <span className="text-sm font-semibold text-[var(--color-coral)]">Everything you need to train smarter</span>
+              <span className="text-sm font-semibold text-[var(--color-coral)]">How it actually works</span>
             </div>
 
             <h1 className="text-5xl sm:text-6xl font-extrabold leading-[1.1] tracking-tight text-[var(--color-navy)] animate-in stagger-1">
-              Features that{' '}
+              Built for people who{' '}
               <span className="bg-gradient-to-r from-[var(--color-coral)] to-[var(--color-coral-dark)] bg-clip-text text-transparent">
-                actually help
+                have a life
               </span>
             </h1>
 
             <p className="mt-6 text-xl text-[var(--color-gray-600)] leading-relaxed font-medium animate-in stagger-2 max-w-2xl mx-auto">
-              No bloat. No unnecessary complexity. Just the tools you need to build a workout habit that sticks.
+              Most fitness apps are built for people who never miss a day. This one is built for people who do.
             </p>
           </div>
         </section>
 
-        {/* Hero Features */}
-        <section className="py-16 px-6 bg-[var(--color-gray-50)]">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-[var(--color-navy)] mb-4">Core Features</h2>
-              <p className="text-[var(--color-gray-500)] max-w-2xl mx-auto">The essentials that make baisics different</p>
+        {/* Section 1: Nutrition */}
+        <section className="py-20 px-6 bg-[var(--color-gray-50)]">
+          <div className="max-w-5xl mx-auto">
+            <div className="max-w-3xl mb-14">
+              <p className="text-sm font-bold text-[var(--color-coral)] uppercase tracking-widest mb-4 font-mono">Nutrition</p>
+              <h2 className="text-4xl sm:text-5xl font-extrabold text-[var(--color-navy)] leading-[1.1] mb-5">
+                Food that tracks along with your life.
+              </h2>
+              <p className="text-xl text-[var(--color-gray-600)] leading-relaxed">
+                Logging should take 30 seconds. Your food tracker keeps up with you, not the other way around.
+              </p>
             </div>
 
-            <div className="grid lg:grid-cols-3 gap-8">
-              {HERO_FEATURES.map((feature) => (
-                <div
-                  key={feature.id}
-                  className="group bg-white rounded-3xl border border-[var(--color-gray-200)] overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2"
-                >
-                  <div className="aspect-[4/3] bg-gradient-to-br from-[var(--color-gray-100)] to-[var(--color-gray-200)] relative overflow-hidden">
-                    <Image
-                      src={feature.screenshot}
-                      alt={`${feature.title} screenshot`}
-                      fill
-                      className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                      priority
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {NUTRITION_FEATURES.map((f) => (
+                <div key={f.title} className="flex gap-4 items-start p-5 rounded-2xl bg-white border border-[var(--color-gray-200)] hover:border-[var(--color-coral)]/30 hover:shadow-md transition-all duration-200">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-[var(--color-coral-light)] flex items-center justify-center text-[var(--color-coral)]">
+                    {f.icon}
                   </div>
-
-                  <div className="p-8">
-                    <div className="flex items-center gap-2 mb-4">
-                      <span className="px-3 py-1.5 text-xs font-bold text-[var(--color-coral)] bg-[var(--color-coral-light)] rounded-full uppercase tracking-wide">
-                        {feature.category}
-                      </span>
-                    </div>
-                    <h3 className="text-2xl font-bold text-[var(--color-navy)] mb-3">{feature.title}</h3>
-                    <p className="text-[var(--color-gray-500)] leading-relaxed text-lg">{feature.description}</p>
+                  <div>
+                    <h3 className="font-bold text-[var(--color-navy)] mb-1">{f.title}</h3>
+                    <p className="text-sm text-[var(--color-gray-500)] leading-relaxed">{f.desc}</p>
                   </div>
                 </div>
               ))}
@@ -214,39 +318,28 @@ export default function FeaturesPage() {
           </div>
         </section>
 
-        {/* More Features */}
-        <section className="py-16 px-6">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-[var(--color-navy)] mb-4">More Features</h2>
-              <p className="text-[var(--color-gray-500)] max-w-2xl mx-auto">Everything else you need to succeed</p>
+        {/* Section 2: Training */}
+        <section className="py-20 px-6">
+          <div className="max-w-5xl mx-auto">
+            <div className="max-w-3xl mb-14">
+              <p className="text-sm font-bold text-[var(--color-coral)] uppercase tracking-widest mb-4 font-mono">Training</p>
+              <h2 className="text-4xl sm:text-5xl font-extrabold text-[var(--color-navy)] leading-[1.1] mb-5">
+                Your program follows your lead.
+              </h2>
+              <p className="text-xl text-[var(--color-gray-600)] leading-relaxed">
+                The program builds around you so you can build the life and body you want.
+              </p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-8">
-              {MORE_FEATURES.map((feature) => (
-                <div
-                  key={feature.id}
-                  className="group bg-white rounded-2xl border border-[var(--color-gray-200)] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
-                >
-                  <div className="aspect-video bg-gradient-to-br from-[var(--color-gray-100)] to-[var(--color-gray-200)] relative overflow-hidden">
-                    <Image
-                      src={feature.screenshot}
-                      alt={`${feature.title} screenshot`}
-                      fill
-                      className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 768px) 100vw, 50vw"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-navy)]/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {TRAINING_FEATURES.map((f) => (
+                <div key={f.title} className="flex gap-4 items-start p-5 rounded-2xl bg-[var(--color-gray-50)] border border-[var(--color-gray-200)] hover:border-[var(--color-coral)]/30 hover:shadow-md transition-all duration-200">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-[var(--color-coral-light)] flex items-center justify-center text-[var(--color-coral)]">
+                    {f.icon}
                   </div>
-
-                  <div className="p-6">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="px-2 py-1 text-xs font-semibold text-[var(--color-coral)] bg-[var(--color-coral-light)] rounded-full">
-                        {feature.category}
-                      </span>
-                    </div>
-                    <h3 className="text-xl font-bold text-[var(--color-navy)] mb-2">{feature.title}</h3>
-                    <p className="text-[var(--color-gray-500)] leading-relaxed">{feature.description}</p>
+                  <div>
+                    <h3 className="font-bold text-[var(--color-navy)] mb-1">{f.title}</h3>
+                    <p className="text-sm text-[var(--color-gray-500)] leading-relaxed">{f.desc}</p>
                   </div>
                 </div>
               ))}
@@ -254,21 +347,53 @@ export default function FeaturesPage() {
           </div>
         </section>
 
-        {/* Philosophy Section */}
-        <section className="py-16 px-6 bg-[var(--color-gray-50)]">
+        {/* Section 3: Consistency */}
+        <section className="py-20 px-6 bg-[var(--color-gray-50)]">
+          <div className="max-w-5xl mx-auto">
+            <div className="max-w-3xl mb-14">
+              <p className="text-sm font-bold text-[var(--color-coral)] uppercase tracking-widest mb-4 font-mono">Consistency</p>
+              <h2 className="text-4xl sm:text-5xl font-extrabold text-[var(--color-navy)] leading-[1.1] mb-5">
+                Stay in the game.
+              </h2>
+              <p className="text-xl text-[var(--color-gray-600)] leading-relaxed">
+                Showing up is the whole game. Everything else follows.
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {CONSISTENCY_FEATURES.map((f) => (
+                <div key={f.title} className="flex gap-4 items-start p-5 rounded-2xl bg-white border border-[var(--color-gray-200)] hover:border-[var(--color-coral)]/30 hover:shadow-md transition-all duration-200">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-[var(--color-coral-light)] flex items-center justify-center text-[var(--color-coral)]">
+                    {f.icon}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-[var(--color-navy)] mb-1">{f.title}</h3>
+                    <p className="text-sm text-[var(--color-gray-500)] leading-relaxed">{f.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Built Different — Philosophy */}
+        <section className="py-20 px-6">
           <div className="max-w-4xl mx-auto text-center">
-            <h2 className="text-3xl font-bold text-[var(--color-navy)] mb-6">
+            <h2 className="text-3xl sm:text-4xl font-bold text-[var(--color-navy)] mb-4">
               Built Different
             </h2>
-            <div className="grid md:grid-cols-3 gap-8 mt-10">
+            <p className="text-lg text-[var(--color-gray-500)] mb-12 max-w-2xl mx-auto">
+              Most fitness apps accidentally teach all-or-nothing thinking. We are explicitly built against it.
+            </p>
+            <div className="grid md:grid-cols-3 gap-8">
               <div className="p-6">
                 <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-[var(--color-coral-light)] flex items-center justify-center">
                   <svg className="w-7 h-7 text-[var(--color-coral)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                   </svg>
                 </div>
-                <h3 className="text-lg font-bold text-[var(--color-navy)] mb-2">No-Anxiety Streaks</h3>
-                <p className="text-[var(--color-gray-500)]">Your streak tracks showing up — a workout, a food log, even a quick vibe check. Miss a day? You get 7 days to fill it in. No reset. No guilt.</p>
+                <h3 className="text-lg font-bold text-[var(--color-navy)] mb-2">Deprogramming, Not Programming</h3>
+                <p className="text-[var(--color-gray-500)]">Before someone can build good habits, they may need to unlearn bad expectations. We are designed for that unlearning.</p>
               </div>
               <div className="p-6">
                 <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-[var(--color-coral-light)] flex items-center justify-center">
@@ -277,16 +402,16 @@ export default function FeaturesPage() {
                   </svg>
                 </div>
                 <h3 className="text-lg font-bold text-[var(--color-navy)] mb-2">Long Game Thinking</h3>
-                <p className="text-[var(--color-gray-500)]">Fitness is a lifetime journey. We build tools that help you stay consistent for years, not weeks.</p>
+                <p className="text-[var(--color-gray-500)]">Fitness is a lifetime project. We build tools for years of consistency, not weeks of motivation.</p>
               </div>
               <div className="p-6">
                 <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-[var(--color-coral-light)] flex items-center justify-center">
                   <svg className="w-7 h-7 text-[var(--color-coral)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                   </svg>
                 </div>
-                <h3 className="text-lg font-bold text-[var(--color-navy)] mb-2">Your Way</h3>
-                <p className="text-[var(--color-gray-500)]">Build from scratch, import your program, or use a template. However you train, we adapt to you.</p>
+                <h3 className="text-lg font-bold text-[var(--color-navy)] mb-2">The Free Tier Is a Promise</h3>
+                <p className="text-[var(--color-gray-500)]">If it is core to your health, it is free. Macros, workout logging, progress tracking. No paywall on the essentials.</p>
               </div>
             </div>
           </div>
@@ -296,10 +421,10 @@ export default function FeaturesPage() {
         <section className="py-20 px-6 bg-[var(--color-navy)]">
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="text-3xl sm:text-4xl font-bold text-white mb-6">
-              Ready to start training smarter?
+              Ready to start?
             </h2>
             <p className="text-xl text-[var(--color-gray-400)] mb-10">
-              Get your personalized workout program in 2 minutes. Free.
+              Get a personalized program in 2 minutes. Free.
             </p>
             <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
               <button

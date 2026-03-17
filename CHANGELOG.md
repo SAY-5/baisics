@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Blog: "Deprogramming, Not Programming" — manifesto post on toxic fitness mental models (#559)
+- Blog: "The Free Tier Promise" — public commitment to what stays free (#560)
+- Blog: "The 30-Second Food Log" — full-day logging walkthrough (#563)
+- Blog: "Import Your MFP Diary in 30 Seconds" — step-by-step screenshot import tutorial (#564)
+- Blog: "What Happens When You Miss a Day" — streak recovery narrative (#565)
+- Blog: "Your Program Follows Your Lead" — adaptive training narrative (#566)
+- Page: /mission — public-facing brand principles and belief statement (#562)
+- Page: /promise — standalone free tier commitment page (#560)
+- Redesign: /features restructured into workflow-based "How It Works" page (#561)
 - Marketing: barcode + label scanning added to landing page and features page (#553)
 - Marketing: MFP screenshot import cards on landing page and features page (#554)
 - Marketing: streak copy updated for accuracy (7-day revival mechanic) + added to landing page (#555)
