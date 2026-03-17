@@ -80,6 +80,7 @@ export async function POST(request: Request) {
       emoji,
       servingSize,
       servingUnit,
+      barcode,
       incrementUsage = false, // If true, increment usageCount (when logging food)
     } = body;
 
@@ -137,6 +138,7 @@ export async function POST(request: Request) {
         carbs: parseFloat(carbs.toString()),
         fat: parseFloat(fat.toString()),
         fdcId: fdcId || null,
+        barcode: barcode || null,
         brand: brand || null,
         emoji: emoji || null,
         servingSize: servingSize != null ? parseFloat(servingSize.toString()) : 1,

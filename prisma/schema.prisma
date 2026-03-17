@@ -738,6 +738,7 @@ model QuickFood {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId      String   @map("user_id") @db.Uuid
   fdcId       String?  @map("fdc_id") // USDA FoodData Central ID if sourced from there
+  barcode     String?  // UPC/EAN barcode for foods not in OFF DB (scanned via label)
   name        String
   brand       String?
   emoji       String?  @db.VarChar(10)
@@ -761,6 +762,7 @@ model QuickFood {
   @@index([sortOrder])
   @@index([usageCount])
   @@index([isStarter])
+  @@index([barcode])
   @@map("quick_foods")
 }
 

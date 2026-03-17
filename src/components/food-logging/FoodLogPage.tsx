@@ -11,6 +11,7 @@ import { MealType } from '@prisma/client';
 import { toast } from 'sonner';
 import { useStaples, type FoodStaple } from '@/hooks/useStaples';
 import { StapleManageModal } from './StapleManageModal';
+import { ScannerModal } from '@/components/nutrition/ScannerModal';
 import {
   MobileLayout,
   DesktopLayout,
@@ -277,6 +278,7 @@ export function FoodLogPage({
   const [hasRestDayTargets, setHasRestDayTargets] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
 
   // Copy meal modal state
   const [showCopyMealModal, setShowCopyMealModal] = useState(false);
@@ -673,6 +675,61 @@ export function FoodLogPage({
     } catch (err) {
       console.error('Failed to update quick food usage:', err);
       // Non-blocking - food was already logged
+    }
+  };
+
+  // Handle scanner confirm (barcode or label scan)
+  const handleScannerConfirm = async (
+    food: {
+      name: string;
+      calories: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+      brand?: string;
+      servingSize?: number;
+      servingUnit?: string;
+      source: string;
+      offCode?: string;
+      isApproximate: boolean;
+    },
+    saveAsQuickFood: boolean,
+    barcode?: string
+  ) => {
+    // Log the food entry
+    await addFoodEntry({
+      name: food.name,
+      calories: food.calories,
+      protein: food.protein,
+      carbs: food.carbs,
+      fat: food.fat,
+      servingSize: food.servingSize || 1,
+      servingUnit: food.servingUnit || 'serving',
+      meal: parseTargetMeal,
+      source: food.source,
+    });
+    toast.success(`Logged: ${food.name}`);
+
+    // Save as QuickFood if requested
+    if (saveAsQuickFood) {
+      try {
+        await fetch('/api/quick-foods', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: food.name,
+            brand: food.brand || null,
+            calories: food.calories,
+            protein: food.protein,
+            carbs: food.carbs,
+            fat: food.fat,
+            barcode: barcode || null,
+          }),
+        });
+        await fetchQuickFoods();
+      } catch (err) {
+        console.error('Failed to save QuickFood from scan:', err);
+      }
     }
   };
 
@@ -1572,6 +1629,7 @@ export function FoodLogPage({
           recipeSidebarRefreshTrigger={recipeSidebarRefreshTrigger}
           suggestion={suggestion}
           onSuggestionClick={handleSuggestionClick}
+          onCameraClick={() => setShowScanner(true)}
           staples={filteredStaplesBySlot}
           dailyTargets={macroTargets}
           dismissedSlots={dismissedSlots}
@@ -1779,6 +1837,14 @@ export function FoodLogPage({
         isOpen={showUpgradeModal}
         onClose={() => setShowUpgradeModal(false)}
         context="general"
+      />
+
+      {/* Barcode / Label Scanner Modal */}
+      <ScannerModal
+        isOpen={showScanner}
+        onClose={() => setShowScanner(false)}
+        onConfirm={handleScannerConfirm}
+        selectedMeal={parseTargetMeal.charAt(0) + parseTargetMeal.slice(1).toLowerCase()}
       />
 
       {/* Submitting overlay */}

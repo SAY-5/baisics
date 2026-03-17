@@ -40,6 +40,7 @@ export interface MobileLayoutProps {
   onInputFocus?: () => void;
   aiInputPlaceholder?: string;
   isAILoading?: boolean;
+  onCameraClick?: () => void;
 
   // Quick pills
   quickFoods: QuickFoodItem[];
@@ -146,6 +147,7 @@ export function MobileLayout({
   onAISubmit,
   aiInputPlaceholder,
   isAILoading,
+  onCameraClick,
   quickFoods,
   onQuickAdd,
   weekData,
@@ -386,6 +388,7 @@ export function MobileLayout({
                   onSubmit={(text) => { onAISubmit(text); setShowQuickAdd(false); }}
                   placeholder={aiInputPlaceholder ?? 'Type what you ate...'}
                   isLoading={isAILoading}
+                  onCameraClick={onCameraClick ? () => { setShowQuickAdd(false); onCameraClick(); } : undefined}
                 />
                 <div className="mt-4">
                   <MergedQuickAdd
