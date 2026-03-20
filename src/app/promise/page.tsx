@@ -3,10 +3,10 @@ import Link from 'next/link'
 import MainLayout from '@/app/components/layouts/MainLayout'
 
 export const metadata: Metadata = {
-  title: 'The Free Tier Promise | Baisics',
+  title: 'The Free Tier Promise | baisics',
   description: 'If it\'s core to your success, it\'s free. If it\'s convenient to your experience, it\'s paid. Our public commitment to keeping the things that matter free.',
   openGraph: {
-    title: 'The Free Tier Promise | Baisics',
+    title: 'The Free Tier Promise | baisics',
     description: 'If it\'s core to your success, it\'s free. If it\'s convenient to your experience, it\'s paid.',
     url: 'https://baisics.app/promise',
   },

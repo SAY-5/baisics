@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     title: 'Free Body Fat Calculator | AI Estimator | baisics',
     description: 'Estimate your body fat percentage instantly with AI. Upload a photo or compare to reference images.',
     type: 'website',
-    url: 'https://baisics.co/tools/body-fat',
+    url: 'https://www.baisics.app/tools/body-fat',
   },
   twitter: {
     card: 'summary_large_image',
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     description: 'Estimate your body fat percentage instantly with AI. No equipment needed.',
   },
   alternates: {
-    canonical: 'https://baisics.co/tools/body-fat',
+    canonical: 'https://www.baisics.app/tools/body-fat',
   },
 };
 
@@ -47,7 +47,7 @@ const structuredData = JSON.stringify({
   provider: {
     '@type': 'Organization',
     name: 'baisics',
-    url: 'https://baisics.co',
+    url: 'https://www.baisics.app',
   },
 });
 

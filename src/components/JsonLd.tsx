@@ -1,94 +1,71 @@
-import { Organization, WebSite } from 'schema-dts'
-
 export default function JsonLd() {
-  const websiteSchema: WebSite = {
-    '@type': 'WebSite',
-    // '@context': 'https://schema.org',
-    name: 'baisics',
-    url: 'https://baisics.app',
-    description: 'AI-powered personalized fitness and nutrition planning',
-    potentialAction: {
-      '@type': 'SearchAction',
-      'target': {
-        '@type': 'EntryPoint',
-        'urlTemplate': 'https://baisics.app/search?q={search_term_string}'
-      },
-      // 'query-input': 'required name=search_term_string'
-    }
-  }
-
-  const organizationSchema: Organization = {
+  const organizationSchema = {
+    '@context': 'https://schema.org',
     '@type': 'Organization',
-    // '@context': 'https://schema.org',
     name: 'baisics',
-    url: 'https://baisics.app',
-    logo: 'https://baisics.app/logo.png',
-    // sameAs: [
-    //   'https://twitter.com/baisicsapp',
-    //   'https://www.instagram.com/baisicsapp'
-    // ],
+    alternateName: [
+      'baisics app',
+      'baisics fitness',
+      'baisics AI',
+      'baisics AI fitness',
+    ],
+    url: 'https://www.baisics.app',
+    logo: 'https://www.baisics.app/logo.png',
+    description: 'AI-powered personalized fitness and nutrition planning. Personalized workout and nutrition plans in under 2 minutes.',
     contactPoint: {
       '@type': 'ContactPoint',
       email: 'john@baisics.app',
-      contactType: 'customer service'
-    }
+      contactType: 'customer service',
+    },
+    foundingDate: '2024',
   }
 
-  // const appSchema: SoftwareApplication = {
-  //   '@type': 'SoftwareApplication',
-  //   '@context': 'https://schema.org',
-  //   name: 'baisics',
-  //   applicationCategory: 'HealthAndFitnessApplication',
-  //   operatingSystem: 'Web',
-  //   offers: {
-  //     '@type': 'Offer',
-  //     price: '0',
-  //     priceCurrency: 'USD',
-  //     priceValidUntil: '2025-12-31',
-  //     availability: 'https://schema.org/InStock'
-  //   },
-  //   aggregateRating: {
-  //     '@type': 'AggregateRating',
-  //     ratingValue: '4.8',
-  //     ratingCount: '150'
-  //   }
-  // }
+  const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'baisics',
+    alternateName: 'baisics app',
+    url: 'https://www.baisics.app',
+    description: 'AI-powered personalized fitness and nutrition planning',
+    publisher: {
+      '@type': 'Organization',
+      name: 'baisics',
+      url: 'https://www.baisics.app',
+    },
+  }
 
-  // const premiumOfferSchema: Offer = {
-  //   '@type': 'Offer',
-  //   '@context': 'https://schema.org',
-  //   name: 'baisics Premium',
-  //   description: 'Unlimited AI-powered personalized workout and nutrition plans',
-  //   price: '10.00',
-  //   priceCurrency: 'USD',
-  //   priceValidUntil: '2025-12-31',
-  //   availability: 'https://schema.org/InStock',
-  //   priceSpecification: {
-  //     '@type': 'UnitPriceSpecification',
-  //     price: '10.00',
-  //     priceCurrency: 'USD',
-  //     unitText: 'Monthly'
-  //   }
-  // }
+  const appSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'baisics',
+    alternateName: ['baisics app', 'baisics fitness'],
+    applicationCategory: 'HealthApplication',
+    operatingSystem: 'Web',
+    url: 'https://www.baisics.app',
+    description: 'Get your personalized workout and nutrition plan in 2 minutes. No cookie-cutter programs, no expensive trainers.',
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    provider: {
+      '@type': 'Organization',
+      name: 'baisics',
+      url: 'https://www.baisics.app',
+    },
+  }
+
+  const schemas = [organizationSchema, websiteSchema, appSchema]
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
-      />
-      {/* <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(appSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(premiumOfferSchema) }}
-      /> */}
+      {schemas.map((schema, i) => (
+        <script
+          key={i}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
     </>
   )
-} 
+}

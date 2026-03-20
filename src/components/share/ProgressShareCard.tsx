@@ -283,7 +283,7 @@ export function ProgressShareCard({ data, onClose }: ProgressShareCardProps) {
               {data.userName && !hideStats ? (
                 <span className="text-xs text-white/40">{data.userName}</span>
               ) : (
-                <span className="text-xs text-white/40">baisics.co</span>
+                <span className="text-xs text-white/40">baisics.app</span>
               )}
             </div>
           </div>

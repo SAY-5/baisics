@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!post) {
     return {
-      title: 'Post Not Found | Baisics',
+      title: 'Post Not Found | baisics',
       robots: {
         index: false,
         follow: true,
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     }
   }
 
-  const title = `${post.frontmatter.title} | Baisics Blog`
+  const title = `${post.frontmatter.title} | baisics blog`
   const description = post.frontmatter.metaDescription || post.frontmatter.excerpt
   const url = `https://baisics.app/blog/${slug}`
 
@@ -52,10 +52,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: post.frontmatter.title,
       description,
       url,
-      siteName: 'Baisics',
+      siteName: 'baisics',
       type: 'article',
       publishedTime: post.frontmatter.date,
-      authors: ['Baisics'],
+      authors: ['baisics'],
       tags: post.frontmatter.tags,
     },
     twitter: {
@@ -98,12 +98,12 @@ export default async function BlogPost({ params }: Props) {
     dateModified: post.frontmatter.date,
     author: {
       '@type': 'Organization',
-      name: 'Baisics',
+      name: 'baisics',
       url: 'https://baisics.app',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'Baisics',
+      name: 'baisics',
       url: 'https://baisics.app',
     },
     mainEntityOfPage: {

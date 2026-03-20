@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ProgramBuilder } from './components/ProgramBuilder';
 
 export const metadata = {
-  title: 'Create Program | Baisics',
+  title: 'Create Program | baisics',
   description: 'Create your own custom workout program',
 };
 

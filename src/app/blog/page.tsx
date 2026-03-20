@@ -6,7 +6,7 @@ import MainLayout from '@/app/components/layouts/MainLayout'
 import { BlogPost, BlogCategory, BlogTag, BlogPostFrontmatter } from '@/types/blog'
 
 export const metadata: Metadata = {
-  title: 'Blog | Baisics',
+  title: 'Blog | baisics',
   description: 'Read our latest articles about fitness, health, and wellness.',
   robots: {
     index: true,

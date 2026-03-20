@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     title: 'Free Macro Calculator | baisics',
     description: 'Calculate your daily macros for weight loss, muscle gain, or maintenance. Get personalized protein, carbs, and fat targets.',
     type: 'website',
-    url: 'https://baisics.co/tools/macros',
+    url: 'https://www.baisics.app/tools/macros',
   },
   twitter: {
     card: 'summary_large_image',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     description: 'Calculate your daily macros for weight loss, muscle gain, or maintenance.',
   },
   alternates: {
-    canonical: 'https://baisics.co/tools/macros',
+    canonical: 'https://www.baisics.app/tools/macros',
   },
 };
 
@@ -46,7 +46,7 @@ const structuredData = JSON.stringify({
   provider: {
     '@type': 'Organization',
     name: 'baisics',
-    url: 'https://baisics.co',
+    url: 'https://www.baisics.app',
   },
 });
 

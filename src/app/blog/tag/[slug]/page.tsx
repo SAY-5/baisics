@@ -20,8 +20,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .join(' ')
 
   return {
-    title: `${tagName} Articles | Baisics Blog`,
-    description: `Read our articles tagged with ${tagName.toLowerCase()} on the Baisics blog.`,
+    title: `${tagName} Articles | baisics blog`,
+    description: `Read our articles tagged with ${tagName.toLowerCase()} on the baisics blog.`,
     robots: {
       index: true,
       follow: true,

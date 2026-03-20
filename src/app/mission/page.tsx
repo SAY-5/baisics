@@ -3,11 +3,11 @@ import Link from 'next/link'
 import MainLayout from '@/app/components/layouts/MainLayout'
 
 export const metadata: Metadata = {
-  title: 'Our Mission | Baisics',
-  description: 'Baisics exists because there is too much noise in the system for people who just want to lead a healthy life and then get back to living it.',
+  title: 'Our Mission | baisics',
+  description: 'baisics exists because there is too much noise in the system for people who just want to lead a healthy life and then get back to living it.',
   openGraph: {
-    title: 'Our Mission | Baisics',
-    description: 'Baisics exists because there is too much noise in the system for people who just want to lead a healthy life and then get back to living it.',
+    title: 'Our Mission | baisics',
+    description: 'baisics exists because there is too much noise in the system for people who just want to lead a healthy life and then get back to living it.',
     url: 'https://baisics.app/mission',
   },
 }

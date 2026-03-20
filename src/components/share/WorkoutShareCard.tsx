@@ -219,7 +219,7 @@ export function WorkoutShareCard({ data, onClose }: WorkoutShareCardProps) {
               {data.userName ? (
                 <span className="text-xs text-white/40">{data.userName}</span>
               ) : (
-                <span className="text-xs text-white/40">baisics.co</span>
+                <span className="text-xs text-white/40">baisics.app</span>
               )}
             </div>
           </div>

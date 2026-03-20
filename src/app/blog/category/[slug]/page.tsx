@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   
   
   return {
-    title: `${categoryName} Articles | Baisics Blog`,
-    description: `Read our articles about ${categoryName.toLowerCase()} on the Baisics blog.`,
+    title: `${categoryName} Articles | baisics blog`,
+    description: `Read our articles about ${categoryName.toLowerCase()} on the baisics blog.`,
     robots: {
       index: true,
       follow: true,

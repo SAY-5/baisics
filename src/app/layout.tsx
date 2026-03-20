@@ -5,6 +5,7 @@ import Providers from "@/components/Providers";
 import { GoogleTagManager } from '@next/third-parties/google'
 import { Toaster } from 'sonner';
 import { DebugPanelWrapper } from '@/components/debug/DebugPanelWrapper';
+import JsonLd from '@/components/JsonLd';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -16,6 +17,10 @@ export const metadata: Metadata = {
   title: "baisics | Your Personal AI Fitness Trainer",
   description: "Get your personalized workout and nutrition plan in 2 minutes. No cookie-cutter programs, no expensive trainers. Start free or unlock premium features. AI-powered fitness training and meal plans customized for your goals.",
   keywords: [
+    "baisics",
+    "baisics app",
+    "baisics fitness",
+    "baisics AI",
     "AI fitness",
     "AI personal trainer",
     "AI nutrition",
@@ -86,7 +91,7 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <head>
-        {/* <JsonLd /> */}
+        <JsonLd />
       </head>
       <body className="antialiased">
         {gtmId && <GoogleTagManager gtmId={gtmId} />}
