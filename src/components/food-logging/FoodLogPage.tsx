@@ -1041,6 +1041,8 @@ export function FoodLogPage({
     const sourceMap: Record<string, string> = {
       'USDA': 'USDA_SEARCH',
       'QUICK_FOOD': 'QUICK_ADD',
+      'RECIPE': 'QUICK_ADD',
+      'STAPLE': 'QUICK_ADD',
       'OPEN_FOOD_FACTS': 'OPEN_FOOD_FACTS',
       'AI_ESTIMATED': 'AI_ESTIMATED',
       'VERIFIED': 'OPEN_FOOD_FACTS',

@@ -55,6 +55,8 @@ async function logSearchAbandon(
 /** Source badge configuration */
 const SOURCE_BADGES: Record<FoodSearchSource, { label: string; color: string; bgColor: string }> = {
   QUICK_FOOD: { label: 'Your Foods', color: '#059669', bgColor: '#D1FAE5' },
+  RECIPE: { label: 'Recipe', color: '#D97706', bgColor: '#FEF3C7' },
+  STAPLE: { label: 'Staple', color: '#059669', bgColor: '#D1FAE5' },
   USDA: { label: 'USDA', color: '#1D4ED8', bgColor: '#DBEAFE' },
   OPEN_FOOD_FACTS: { label: 'Community', color: '#7C3AED', bgColor: '#EDE9FE' },
   AI_ESTIMATED: { label: '≈ Estimate', color: '#DC2626', bgColor: '#FEE2E2' },
@@ -326,7 +328,7 @@ export function FoodSearchAutocomplete({
   // Render source badge with optional star icon for user's foods
   const renderSourceBadge = (source: FoodSearchSource) => {
     const badge = SOURCE_BADGES[source];
-    const isUserFood = source === 'QUICK_FOOD';
+    const isUserFood = source === 'QUICK_FOOD' || source === 'RECIPE' || source === 'STAPLE';
     const isVerified = source === 'VERIFIED';
 
     return (

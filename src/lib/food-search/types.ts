@@ -4,7 +4,7 @@
  */
 
 /** Source of a food search result */
-export type FoodSearchSource = 'QUICK_FOOD' | 'USDA' | 'OPEN_FOOD_FACTS' | 'AI_ESTIMATED' | 'VERIFIED' | 'COMMUNITY';
+export type FoodSearchSource = 'QUICK_FOOD' | 'RECIPE' | 'STAPLE' | 'USDA' | 'OPEN_FOOD_FACTS' | 'AI_ESTIMATED' | 'VERIFIED' | 'COMMUNITY';
 
 /** Unified food result from any source */
 export interface UnifiedFoodResult {
@@ -72,6 +72,8 @@ export interface UnifiedSearchResult {
   /** Count of results by source */
   counts: {
     quickFoods: number;
+    recipes: number;
+    staples: number;
     usda: number;
     openFoodFacts: number;
     verified: number;

@@ -130,6 +130,8 @@ function calculateRelevanceScore(food: UnifiedFoodResult, query: string): number
   }
 
   if (food.source === 'QUICK_FOOD') score += SCORING.quickFoodBoost;
+  if (food.source === 'RECIPE') score += SCORING.quickFoodBoost;
+  if (food.source === 'STAPLE') score += SCORING.quickFoodBoost;
   if (food.isVerified) score += SCORING.verifiedBoost;
   if (food.calories < 5) score += SCORING.lowCaloriePenalty;
 
@@ -273,6 +275,73 @@ async function searchQuickFoods(
       } : {}),
     };
   });
+}
+
+/**
+ * Search user's Recipes
+ */
+async function searchRecipes(
+  query: string,
+  userId: string,
+  pageSize: number
+): Promise<UnifiedFoodResult[]> {
+  const recipes = await prisma.recipe.findMany({
+    where: {
+      OR: [
+        { userId, name: { contains: query, mode: 'insensitive' } },
+        { isPublic: true, name: { contains: query, mode: 'insensitive' } },
+      ],
+    },
+    orderBy: [
+      { usageCount: 'desc' },
+      { name: 'asc' },
+    ],
+    take: pageSize,
+  });
+
+  return recipes.map((recipe) => ({
+    id: `recipe:${recipe.id}`,
+    name: recipe.emoji ? `${recipe.emoji} ${recipe.name}` : recipe.name,
+    calories: recipe.calories,
+    protein: recipe.protein,
+    carbs: recipe.carbs,
+    fat: recipe.fat,
+    source: 'RECIPE' as FoodSearchSource,
+    servingSize: recipe.servingSize,
+    servingUnit: recipe.servingUnit,
+    usageCount: recipe.usageCount,
+  }));
+}
+
+/**
+ * Search user's Food Staples
+ */
+async function searchStaples(
+  query: string,
+  userId: string,
+  pageSize: number
+): Promise<UnifiedFoodResult[]> {
+  const staples = await prisma.foodStaple.findMany({
+    where: {
+      userId,
+      name: { contains: query, mode: 'insensitive' },
+    },
+    orderBy: [
+      { sortOrder: 'asc' },
+      { name: 'asc' },
+    ],
+    take: pageSize,
+  });
+
+  return staples.map((staple) => ({
+    id: `staple:${staple.id}`,
+    name: staple.emoji ? `${staple.emoji} ${staple.name}` : staple.name,
+    calories: staple.calories,
+    protein: staple.protein,
+    carbs: staple.carbs,
+    fat: staple.fat,
+    source: 'STAPLE' as FoodSearchSource,
+  }));
 }
 
 /**
@@ -472,7 +541,7 @@ export async function unifiedSearch(
 
   const errors: Record<string, string> = {};
 
-  // Phase 1: parallel search — QuickFoods + USDA + local OFF
+  // Phase 1: parallel search — QuickFoods + Recipes + Staples + local OFF
   // Each source is individually try/caught to prevent one failure from crashing others
   const searchQuickFoodsSafe = async (): Promise<UnifiedFoodResult[]> => {
     if (!userId) return [];
@@ -485,14 +554,38 @@ export async function unifiedSearch(
     }
   };
 
-  const [quickFoodResults, offLocalResults] = await Promise.all([
+  const searchRecipesSafe = async (): Promise<UnifiedFoodResult[]> => {
+    if (!userId) return [];
+    try {
+      return await searchRecipes(query, userId, pageSize);
+    } catch (error) {
+      logError('food-search:recipes', error, { query, userId });
+      errors.recipes = error instanceof Error ? error.message : 'Unknown error';
+      return [];
+    }
+  };
+
+  const searchStaplesSafe = async (): Promise<UnifiedFoodResult[]> => {
+    if (!userId) return [];
+    try {
+      return await searchStaples(query, userId, pageSize);
+    } catch (error) {
+      logError('food-search:staples', error, { query, userId });
+      errors.staples = error instanceof Error ? error.message : 'Unknown error';
+      return [];
+    }
+  };
+
+  const [quickFoodResults, recipeResults, stapleResults, offLocalResults] = await Promise.all([
     searchQuickFoodsSafe(),
+    searchRecipesSafe(),
+    searchStaplesSafe(),
     skipOff ? Promise.resolve([]) : searchLocalOff(query, pageSize, errors),
   ]);
 
   // Phase 2: USDA + OFF SAL fallbacks — only when local results are thin.
   // Local DB has 1.4M+ foods; external APIs add ~1s latency and mostly duplicate.
-  const localCount = quickFoodResults.length + offLocalResults.length;
+  const localCount = quickFoodResults.length + recipeResults.length + stapleResults.length + offLocalResults.length;
   let usdaResults: UnifiedFoodResult[] = [];
   let offSalResults: UnifiedFoodResult[] = [];
   if (localCount < 5) {
@@ -510,8 +603,8 @@ export async function unifiedSearch(
     }
   }
 
-  // Combine all results
-  const combined = [...quickFoodResults, ...usdaResults, ...offLocalResults, ...offSalResults];
+  // Combine all results — user's foods first (QuickFoods, Recipes, Staples)
+  const combined = [...quickFoodResults, ...recipeResults, ...stapleResults, ...usdaResults, ...offLocalResults, ...offSalResults];
 
   // Filter out bad data (0 cal/0 everything, invalid values)
   const validResults = combined.filter(hasValidNutrition);
@@ -530,6 +623,8 @@ export async function unifiedSearch(
     results: sorted,
     counts: {
       quickFoods: quickFoodResults.length,
+      recipes: recipeResults.length,
+      staples: stapleResults.length,
       usda: usdaResults.length,
       openFoodFacts: offLocalResults.length - verifiedCount + offSalResults.length,
       verified: verifiedCount,
