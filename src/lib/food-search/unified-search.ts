@@ -11,6 +11,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { logError } from '@/lib/logger';
+import { getBuddyUserIds } from '@/lib/buddy';
 import { searchFoods as searchUsda, simplifyFood } from '@/lib/usda/client';
 import { searchFoods as searchOff } from '@/lib/openfoodfacts/client';
 import {
@@ -285,10 +286,17 @@ async function searchRecipes(
   userId: string,
   pageSize: number
 ): Promise<UnifiedFoodResult[]> {
+  let buddyIds: string[] = [];
+  try {
+    buddyIds = await getBuddyUserIds(userId);
+  } catch { /* buddy tables may not exist */ }
+
+  const allUserIds = [userId, ...buddyIds];
+
   const recipes = await prisma.recipe.findMany({
     where: {
       OR: [
-        { userId, name: { contains: query, mode: 'insensitive' } },
+        { userId: { in: allUserIds }, name: { contains: query, mode: 'insensitive' } },
         { isPublic: true, name: { contains: query, mode: 'insensitive' } },
       ],
     },
@@ -314,16 +322,23 @@ async function searchRecipes(
 }
 
 /**
- * Search user's Food Staples
+ * Search user's + buddy Food Staples
  */
 async function searchStaples(
   query: string,
   userId: string,
   pageSize: number
 ): Promise<UnifiedFoodResult[]> {
+  let buddyIds: string[] = [];
+  try {
+    buddyIds = await getBuddyUserIds(userId);
+  } catch { /* buddy tables may not exist */ }
+
+  const allUserIds = [userId, ...buddyIds];
+
   const staples = await prisma.foodStaple.findMany({
     where: {
-      userId,
+      userId: { in: allUserIds },
       name: { contains: query, mode: 'insensitive' },
     },
     orderBy: [
