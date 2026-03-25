@@ -158,12 +158,21 @@ function trigramSimilarity(a: string, b: string): number {
 }
 
 /**
+ * Strip emoji and other non-alphanumeric leading characters from a string.
+ * Prevents emoji prefixes (e.g. "🍮 Protein Pudding") from breaking dedup.
+ */
+function stripEmoji(str: string): string {
+  // Remove characters outside basic Latin + extended Latin + digits + common punctuation
+  return str.replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, '').trim();
+}
+
+/**
  * Calculate simple similarity between two strings (case-insensitive)
  * Uses Jaccard similarity on word tokens
  */
 function calculateSimilarity(str1: string, str2: string): number {
-  const words1 = new Set(str1.toLowerCase().split(/\s+/).filter(Boolean));
-  const words2 = new Set(str2.toLowerCase().split(/\s+/).filter(Boolean));
+  const words1 = new Set(stripEmoji(str1).toLowerCase().split(/\s+/).filter(Boolean));
+  const words2 = new Set(stripEmoji(str2).toLowerCase().split(/\s+/).filter(Boolean));
 
   if (words1.size === 0 && words2.size === 0) return 1;
   if (words1.size === 0 || words2.size === 0) return 0;
@@ -196,13 +205,28 @@ function isDuplicate(food1: UnifiedFoodResult, food2: UnifiedFoodResult): boolea
   return false;
 }
 
+/** Source priority for dedup replacement — higher wins */
+const SOURCE_PRIORITY: Record<string, number> = {
+  QUICK_FOOD: 100,
+  RECIPE: 80,
+  STAPLE: 70,
+  VERIFIED: 60,
+  COMMUNITY: 30,
+  USDA: 20,
+  OPEN_FOOD_FACTS: 10,
+  AI_ESTIMATED: 5,
+};
+
 /**
  * Determine if a candidate should replace an existing entry during dedup.
- * Verified foods beat non-verified; QuickFoods always win.
+ * Higher source priority wins; verified status breaks ties.
  */
 function shouldReplace(existing: UnifiedFoodResult, candidate: UnifiedFoodResult): boolean {
-  if (existing.source === 'QUICK_FOOD') return false;
-  if (candidate.source === 'QUICK_FOOD') return true;
+  const existingPri = SOURCE_PRIORITY[existing.source] ?? 0;
+  const candidatePri = SOURCE_PRIORITY[candidate.source] ?? 0;
+  if (candidatePri > existingPri) return true;
+  if (candidatePri < existingPri) return false;
+  // Same priority: prefer verified
   if (candidate.isVerified && !existing.isVerified) return true;
   return false;
 }

@@ -152,6 +152,9 @@ model User {
   // Day-type overrides for macro cycling
   nutritionDayOverrides NutritionDayOverride[]
 
+  // Pending brand reviews from label scanning
+  pendingBrandReviews PendingBrandReview[]
+
   @@index([email])
   @@map("users")
 }
@@ -1184,4 +1187,20 @@ model NutritionDayOverride {
 
   @@unique([userId, date])
   @@map("nutrition_day_overrides")
+}
+
+// New brands submitted via label scanning that need admin review/cleanup
+model PendingBrandReview {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  brandName String   @map("brand_name")
+  userId    String   @map("user_id") @db.Uuid
+  foodName  String?  @map("food_name")
+  status    String   @default("pending") // pending | approved | merged | dismissed
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("pending_brand_reviews")
 }

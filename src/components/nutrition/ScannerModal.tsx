@@ -48,10 +48,15 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
 
   // Editing state for result phase
   const [editName, setEditName] = useState('');
+  const [editBrand, setEditBrand] = useState('');
+  const [brandFromSuggestion, setBrandFromSuggestion] = useState(false);
+  const [brandSuggestions, setBrandSuggestions] = useState<string[]>([]);
+  const [showBrandSuggestions, setShowBrandSuggestions] = useState(false);
   const [editCal, setEditCal] = useState('');
   const [editP, setEditP] = useState('');
   const [editC, setEditC] = useState('');
   const [editF, setEditF] = useState('');
+  const brandTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -156,13 +161,46 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
     }
   }, []);
 
-  function populateEdit(f: { name: string; calories: number; protein: number; carbs: number; fat: number }) {
+  function populateEdit(f: { name: string; calories: number; protein: number; carbs: number; fat: number; brand?: string | null }) {
     setEditName(f.name);
+    setEditBrand(f.brand || '');
     setEditCal(f.calories.toString());
     setEditP(f.protein.toString());
     setEditC(f.carbs.toString());
     setEditF(f.fat.toString());
   }
+
+  // Brand autocomplete
+  const fetchBrandSuggestions = useCallback(async (query: string) => {
+    if (query.length < 2) {
+      setBrandSuggestions([]);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/brands?q=${encodeURIComponent(query)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setBrandSuggestions(data.brands || []);
+        setShowBrandSuggestions((data.brands || []).length > 0);
+      }
+    } catch (err) {
+      console.warn('Brand autocomplete error:', err);
+    }
+  }, []);
+
+  const handleBrandChange = (value: string) => {
+    setEditBrand(value);
+    setBrandFromSuggestion(false);
+    if (brandTimeoutRef.current) clearTimeout(brandTimeoutRef.current);
+    brandTimeoutRef.current = setTimeout(() => fetchBrandSuggestions(value), 300);
+  };
+
+  const selectBrand = (brand: string) => {
+    setEditBrand(brand);
+    setBrandFromSuggestion(true);
+    setShowBrandSuggestions(false);
+    setBrandSuggestions([]);
+  };
 
   // Start scanner when modal opens
   useEffect(() => {
@@ -178,7 +216,10 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
 
   // Cleanup on unmount
   useEffect(() => {
-    return () => stopCamera();
+    return () => {
+      stopCamera();
+      if (brandTimeoutRef.current) clearTimeout(brandTimeoutRef.current);
+    };
   }, [stopCamera]);
 
   // ---------- Label capture ----------
@@ -260,6 +301,7 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
         protein: result.protein || 0,
         carbs: result.carbs || 0,
         fat: result.fat || 0,
+        brand: result.brand,
       });
       setPhase('result');
     } catch {
@@ -272,6 +314,16 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
 
   const handleConfirm = () => {
     const isFromBarcode = food !== null && food.source !== 'AI_ESTIMATED';
+    const finalBrand = editBrand.trim() || undefined;
+
+    // If user typed a new brand (not selected from suggestions), flag for admin review
+    if (finalBrand && !brandFromSuggestion) {
+      fetch('/api/brands/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brandName: finalBrand, foodName: editName }),
+      }).catch((err) => { console.warn('Brand review submission failed:', err); });
+    }
 
     onConfirm(
       {
@@ -280,7 +332,7 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
         protein: parseInt(editP) || 0,
         carbs: parseInt(editC) || 0,
         fat: parseInt(editF) || 0,
-        brand: food?.brand || labelResult?.brand || undefined,
+        brand: finalBrand,
         source: isFromBarcode ? 'OPEN_FOOD_FACTS' : 'AI_ESTIMATED',
         offCode: food?.offCode || undefined,
         isApproximate: !isFromBarcode,
@@ -300,6 +352,10 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
     setScannedBarcode(null);
     setSaveAsQF(true);
     setErrorMsg('');
+    setEditBrand('');
+    setBrandFromSuggestion(false);
+    setBrandSuggestions([]);
+    setShowBrandSuggestions(false);
     onClose();
   };
 
@@ -454,6 +510,32 @@ export function ScannerModal({ isOpen, onClose, onConfirm, selectedMeal }: Scann
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                 />
+              </div>
+              <div className="relative">
+                <label className="text-xs text-gray-400">Brand</label>
+                <input
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  value={editBrand}
+                  onChange={(e) => handleBrandChange(e.target.value)}
+                  onFocus={() => brandSuggestions.length > 0 && setShowBrandSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowBrandSuggestions(false), 200)}
+                  placeholder="e.g. Kirkland, Fairlife"
+                />
+                {showBrandSuggestions && brandSuggestions.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-32 overflow-y-auto">
+                    {brandSuggestions.map((brand) => (
+                      <button
+                        key={brand}
+                        type="button"
+                        className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 truncate"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => selectBrand(brand)}
+                      >
+                        {brand}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="grid grid-cols-4 gap-2">
                 <div>

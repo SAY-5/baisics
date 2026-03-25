@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Brand selection in label scanning confirm modal — autocomplete from known brands, new brands flagged for admin review (#578)
+
+### Fixed
+- Food search deduplication across Recipe/Staple/QuickFood models — emoji prefixes no longer break similarity matching (#577)
+
 - Blog: "Deprogramming, Not Programming" — manifesto post on toxic fitness mental models (#559)
 - Blog: "The Free Tier Promise" — public commitment to what stays free (#560)
 - Blog: "The 30-Second Food Log" — full-day logging walkthrough (#563)
