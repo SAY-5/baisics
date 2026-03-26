@@ -70,6 +70,8 @@ export interface FoodSearchAutocompleteProps {
   className?: string;
   /** User ID for scoping recent foods. Falls back to 'anonymous' if not provided */
   userId?: string;
+  /** Auto-focus the search input on mount */
+  autoFocus?: boolean;
 }
 
 export function FoodSearchAutocomplete({
@@ -77,6 +79,7 @@ export function FoodSearchAutocomplete({
   placeholder = 'Search foods...',
   className = '',
   userId = 'anonymous',
+  autoFocus = false,
 }: FoodSearchAutocompleteProps) {
   const [query, setQuery] = useState('');
   const [foods, setFoods] = useState<UnifiedFoodResult[]>([]);
@@ -100,6 +103,14 @@ export function FoodSearchAutocomplete({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Auto-focus on mount when requested
+  useEffect(() => {
+    if (autoFocus && inputRef.current) {
+      // Small delay so the DOM is settled (especially after scroll-into-view)
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [autoFocus]);
 
   // Load recent foods on mount and when userId changes
   useEffect(() => {

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Food search deduplication across Recipe/Staple/QuickFood models — emoji prefixes no longer break similarity matching (#577)
+- Add button now scrolls to search panel and auto-focuses input — no more "did it open?" confusion
 
 - Blog: "Deprogramming, Not Programming" — manifesto post on toxic fitness mental models (#559)
 - Blog: "The Free Tier Promise" — public commitment to what stays free (#560)

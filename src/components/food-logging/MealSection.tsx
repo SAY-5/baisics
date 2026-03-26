@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Coffee, Sun, Moon, Apple, Plus, X, Search, Loader2, Copy, Check, BookOpen, Pin } from 'lucide-react';
 import { SaveMealAsRecipeModal } from './SaveMealAsRecipeModal';
 import { StapleCarousel } from './StapleCarousel';
@@ -190,6 +190,7 @@ export function MealSection({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selectedFood, setSelectedFood] = useState<UnifiedFoodResult | null>(null);
   const [searchKey, setSearchKey] = useState(0);
+  const searchPanelRef = useRef<HTMLDivElement>(null);
   const [recipes, setRecipes] = useState<RecipeWithIngredients[]>([]);
   const [recipesLoading, setRecipesLoading] = useState(false);
   const [showSaveRecipeModal, setShowSaveRecipeModal] = useState(false);
@@ -298,6 +299,13 @@ export function MealSection({
       onAdd();
     }
   };
+
+  // Scroll search panel into view after React renders it
+  useEffect(() => {
+    if (isSearchOpen && searchPanelRef.current) {
+      searchPanelRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [isSearchOpen]);
 
   // Handle recipe add
   const handleRecipeAdd = (recipe: RecipeWithIngredients, multiplier: number) => {
@@ -485,7 +493,7 @@ export function MealSection({
 
       {/* Inline search panel */}
       {isSearchOpen && enableInlineSearch ? (
-        <div className="border border-[#E2E8F0] rounded-xl">
+        <div ref={searchPanelRef} className="border border-[#E2E8F0] rounded-xl">
           {/* Search header */}
           <div className="p-3 bg-[#F8FAFC] border-b border-[#E2E8F0]">
             <div className="flex items-center justify-between mb-2">
@@ -511,6 +519,7 @@ export function MealSection({
                 onSelect={handleFoodSelect}
                 placeholder={`Search foods for ${displayName.toLowerCase()}...`}
                 userId={userId}
+                autoFocus
               />
             </div>
             {selectedFood && (
