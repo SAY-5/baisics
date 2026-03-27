@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- USDA Branded Foods barcode import script — 456K+ US grocery items with UPC barcodes for improved barcode scan hit rate (#581)
 - Brand selection in label scanning confirm modal — autocomplete from known brands, new brands flagged for admin review (#578)
 
 ### Fixed
