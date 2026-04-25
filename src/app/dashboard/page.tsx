@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
@@ -9,13 +10,14 @@ import { cloneStaticTemplate } from '@/services/programClone';
 import { isEffectivelyPremium } from '@/lib/trial';
 import { Sparkles, LayoutGrid, Upload, UtensilsCrossed, TrendingUp, ChevronRight } from 'lucide-react';
 import FreestyleWorkoutButton from './FreestyleWorkoutButton';
+import { CoachConnectedBanner } from '@/components/CoachConnectedBanner';
 
 export const metadata: Metadata = {
   title: 'Your Dashboard | baisics',
 };
 
 interface DashboardPageProps {
-  searchParams: Promise<{ claim?: string; personal?: string }>;
+  searchParams: Promise<{ claim?: string; personal?: string; coach_connected?: string }>;
 }
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
@@ -27,6 +29,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const params = await searchParams;
   const claimToken = params.claim;
+  const coachConnected = params.coach_connected === 'true';
 
   // Check mode cookie in addition to ?personal=true query param
   const cookieStore = await cookies();
@@ -126,6 +129,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     // No programs — compelling empty state
     return (
       <div className="min-h-screen bg-[#0F172A]">
+        <Suspense fallback={null}>
+          <CoachConnectedBanner />
+        </Suspense>
         {/* Top accent bar */}
         <div className="h-1 bg-gradient-to-r from-[#FF6B6B] via-[#FF8E53] to-[#FF6B6B]" />
 
@@ -275,6 +281,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     redirect(`/dashboard/${latestProgram.id}?upgrade_prompt=program_limit`);
   }
 
-  // Redirect to the latest program
-  redirect(`/dashboard/${latestProgram.id}`);
+  // Redirect to the latest program (preserve coach_connected so the banner survives)
+  const redirectQuery = coachConnected ? '?coach_connected=true' : '';
+  redirect(`/dashboard/${latestProgram.id}${redirectQuery}`);
 }

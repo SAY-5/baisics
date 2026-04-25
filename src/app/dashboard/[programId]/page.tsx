@@ -22,6 +22,7 @@ import { MacroDisplay } from '@/components/MacroDisplay';
 import { NutritionLogModal } from '@/components/NutritionLogModal';
 import { NutritionWidget } from '@/components/NutritionWidget';
 import { ClaimWelcomeBanner, storeWelcomeData, getWelcomeData } from '@/components/ClaimWelcomeBanner';
+import { CoachConnectedBanner } from '@/components/CoachConnectedBanner';
 import { StreakBadge } from '@/components/StreakBadge';
 import { StreakRevivalBanner } from '@/components/StreakRevivalBanner';
 import { NutritionGoalsPrompt } from '@/components/NutritionGoalsPrompt';
@@ -778,6 +779,7 @@ function DashboardContent() {
 
   return (
     <div className="bg-[#F8FAFC] min-h-screen">
+      <CoachConnectedBanner />
       {showConfetti && <ReactConfetti recycle={false} />}
       {showDisclaimer && (
         <DisclaimerBanner
