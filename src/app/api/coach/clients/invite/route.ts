@@ -40,6 +40,16 @@ export async function POST(request: Request) {
       );
     }
 
+    // Public-invite placeholders carry no email — they're shareable links,
+    // not addressed invitations. Reject resend attempts so we never call
+    // nodemailer with a null `to`.
+    if (!coachClient.inviteEmail) {
+      return NextResponse.json(
+        { error: 'This is a shareable link, not an emailed invite' },
+        { status: 400 }
+      );
+    }
+
     // Generate new token if resending
     let inviteToken = coachClient.inviteToken;
     if (resend || !inviteToken) {
@@ -58,7 +68,7 @@ export async function POST(request: Request) {
 
     // Send invite email
     await sendEmail({
-      to: coachClient.inviteEmail!,
+      to: coachClient.inviteEmail,
       subject: `${coachClient.coach.name || 'A coach'} invited you to BAISICS`,
       html: `
         <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">

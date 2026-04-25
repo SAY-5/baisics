@@ -197,7 +197,10 @@ export default function CoachDashboard() {
   }
 
   const activeClients = clients.filter((c) => c.client && c.inviteStatus === 'ACCEPTED');
-  const pendingInvites = clients.filter((c) => c.inviteStatus === 'PENDING');
+  // Exclude the public-invite placeholder row (no email, no client) from pending invites.
+  const pendingInvites = clients.filter(
+    (c) => c.inviteStatus === 'PENDING' && c.inviteEmail !== null
+  );
   const clientsNeedingAttention = activeClients
     .filter(needsAttention)
     .sort((a, b) => getDaysSinceLastActivity(b) - getDaysSinceLastActivity(a));
