@@ -64,6 +64,7 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
   // Get current phase's workouts for display
   const currentPhase = phases[activePhaseIndex];
   const workouts = currentPhase?.workouts || [];
+  const hasEmptyWorkout = phases.some((p) => p.workouts.some((w) => w.exercises.length === 0));
 
   // Exercise search modal
   const [searchModalOpen, setSearchModalOpen] = useState(false);
@@ -182,7 +183,9 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
 
     // Validate
     if (!name.trim()) {
-      setError('Program name is required');
+      const msg = 'Program name is required';
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -191,7 +194,10 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
       const phase = phases[i];
       const emptyWorkouts = phase.workouts.filter((w) => w.exercises.length === 0);
       if (emptyWorkouts.length > 0) {
-        setError(`${phase.name}: Each workout must have at least one exercise`);
+        const emptyDays = emptyWorkouts.map((w) => `Day ${w.dayNumber}`).join(', ');
+        const msg = `${phase.name}: ${emptyDays} ${emptyWorkouts.length === 1 ? 'is' : 'are'} empty. Add at least one exercise per workout.`;
+        setError(msg);
+        toast.error('Empty workout', { description: msg });
         setActivePhaseIndex(i);
         return;
       }
@@ -475,10 +481,15 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
       )}
 
       {/* Submit */}
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-2">
+        {hasEmptyWorkout && (
+          <p className="text-sm text-[#94A3B8]">
+            Each workout needs at least one exercise before you can save.
+          </p>
+        )}
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || hasEmptyWorkout || !name.trim()}
           className="px-8 py-4 bg-[#FF6B6B] hover:bg-[#EF5350] text-white font-semibold rounded-xl shadow-lg shadow-[#FF6B6B]/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
           {isPending ? 'Saving...' : 'Save Program'}
