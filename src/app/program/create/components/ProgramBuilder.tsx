@@ -182,7 +182,14 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
 
     // Validate
     if (!name.trim()) {
-      setError('Program name is required');
+      const msg = 'Program name is required';
+      setError(msg);
+      // Surface above the fold — the inline `error` panel sits at the
+      // top of the form so a name-missing error is already visible, but
+      // keep the toast for parity with the empty-workout path below
+      // (issue #590 — coach reports save "silently failed" because no
+      // toast fired and the inline hint was below the fold).
+      toast.error(msg);
       return;
     }
 
@@ -191,8 +198,11 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
       const phase = phases[i];
       const emptyWorkouts = phase.workouts.filter((w) => w.exercises.length === 0);
       if (emptyWorkouts.length > 0) {
-        setError(`${phase.name}: Each workout must have at least one exercise`);
+        const emptyNames = emptyWorkouts.map((w) => w.name).join(', ');
+        const msg = `${phase.name}: workout${emptyWorkouts.length === 1 ? '' : 's'} ${emptyNames} need${emptyWorkouts.length === 1 ? 's' : ''} at least one exercise`;
+        setError(msg);
         setActivePhaseIndex(i);
+        toast.error(msg);
         return;
       }
     }
