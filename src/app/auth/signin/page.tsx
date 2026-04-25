@@ -1,24 +1,27 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { signIn, getProviders, useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import MainLayout from "@/app/components/layouts/MainLayout";
 import { Mail, ArrowRight } from "lucide-react";
 
-export default function SignIn() {
+function SignInInner() {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [hasGoogle, setHasGoogle] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
   const { data: session } = useSession();
 
   useEffect(() => {
     if (session) {
-      router.push("/dashboard");
+      // Honor the callbackUrl when an authenticated user returns to /auth/signin
+      router.push(callbackUrl);
     }
-  }, [session, router]);
+  }, [session, router, callbackUrl]);
 
   useEffect(() => {
     getProviders()
@@ -34,7 +37,7 @@ export default function SignIn() {
     setError("");
 
     try {
-      await signIn("email", { email: email.toLowerCase().trim(), callbackUrl: "/dashboard" });
+      await signIn("email", { email: email.toLowerCase().trim(), callbackUrl });
     } catch (err) {
       console.error("Sign in error:", err);
       setError("An unexpected error occurred. Please try again.");
@@ -72,7 +75,7 @@ export default function SignIn() {
                   onClick={async () => {
                     setError("");
                     try {
-                      await signIn("google", { callbackUrl: "/dashboard" });
+                      await signIn("google", { callbackUrl });
                     } catch {
                       setError("Could not start Google sign-in. Please try again.");
                     }
@@ -151,5 +154,13 @@ export default function SignIn() {
         </div>
       </div>
     </MainLayout>
+  );
+}
+
+export default function SignIn() {
+  return (
+    <Suspense fallback={null}>
+      <SignInInner />
+    </Suspense>
   );
 }
