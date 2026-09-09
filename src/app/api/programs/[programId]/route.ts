@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
+import { resolveAuthorizedUserId } from "@/lib/guest-auth";
 
 export async function GET(
   request: NextRequest,
@@ -8,16 +9,12 @@ export async function GET(
 ) {
   try {
     const { programId } = await params;
-    let userId = request.nextUrl.searchParams.get("userId");
-    if (!userId) {
-      const session = await auth();
-      userId = session?.user?.id ?? null;
-    }
+    const userId = await resolveAuthorizedUserId(request.nextUrl.searchParams.get("userId"));
 
     if (!userId) {
       return NextResponse.json(
-        { error: "User ID is required" },
-        { status: 400 }
+        { error: "Authentication required" },
+        { status: 401 }
       );
     }
 
@@ -36,7 +33,7 @@ export async function GET(
             },
           },
         },
-        createdByUser: true,
+        createdByUser: { select: { id: true, name: true, image: true } },
       },
     });
 
@@ -65,9 +62,7 @@ export async function PATCH(
     const { programId } = await params;
     const body = await request.json();
 
-    // Accept userId from session OR body (for anonymous /hi flow)
-    const session = await auth();
-    const userId = session?.user?.id || body.userId;
+    const userId = await resolveAuthorizedUserId(body.userId);
 
     if (!userId) {
       return NextResponse.json(

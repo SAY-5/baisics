@@ -1,15 +1,11 @@
 import { useState, useEffect } from "react";
 import { validateEmail } from "@/utils/forms/validation";
 import { updateUser } from '@/lib/actions/user';
-import { welcomeFreeTemplate, welcomePremiumTemplate } from '@/lib/email/templates';
-import { adminSignupNotificationTemplate } from '@/lib/email/templates/admin';
-import { sendEmailAction } from "../hi/actions";
 import { User } from "@prisma/client";
 import { sendGTMEvent } from "@next/third-parties/google";
 import { useABTest } from "@/utils/abTest";
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 interface UpsellModalProps {
@@ -224,15 +220,7 @@ function VariantB({ onClose, formProps }: { onClose: () => void; formProps: Vari
 // =============================================================================
 function VariantC({ onClose, formProps }: { onClose: () => void; formProps: VariantFormProps }) {
   const { email, setEmail, emailError, setEmailError, isLoading, onSubmit } = formProps;
-  const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (validateEmail(email)) {
-      setSubmitted(true);
-      onSubmit(e);
-    }
-  };
 
   return (
     <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
@@ -242,7 +230,6 @@ function VariantC({ onClose, formProps }: { onClose: () => void; formProps: Vari
         </svg>
       </button>
 
-      {!submitted ? (
         <div className="p-8 text-center">
           {/* Icon */}
           <div className="w-16 h-16 bg-[#FFE5E5] rounded-full flex items-center justify-center mx-auto mb-4">
@@ -256,7 +243,7 @@ function VariantC({ onClose, formProps }: { onClose: () => void; formProps: Vari
           <p className="text-[#64748B] mb-6">Where should we send it?</p>
 
           {/* Form */}
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={onSubmit}>
             <input
               type="email"
               value={email}
@@ -305,17 +292,7 @@ function VariantC({ onClose, formProps }: { onClose: () => void; formProps: Vari
             </p>
           </div>
         </div>
-      ) : (
-        <div className="p-8 text-center">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h2 className="text-2xl font-bold text-[#0F172A] mb-2">You&apos;re All Set!</h2>
-          <p className="text-[#64748B] mb-6">Your program is ready to view.</p>
-        </div>
-      )}
+
     </div>
   );
 }
@@ -326,7 +303,6 @@ function VariantC({ onClose, formProps }: { onClose: () => void; formProps: Vari
 function SuccessView({ email, onClose }: { email: string; onClose: () => void }) {
   const handleContinueViewing = () => {
     onClose();
-    window.location.reload();
   };
 
   return (
@@ -348,17 +324,17 @@ function SuccessView({ email, onClose }: { email: string; onClose: () => void })
         </div>
 
         <h2 className="text-2xl font-bold text-white mb-1 animate-[successSlideUp_0.5s_ease-out_0.2s_both]">
-          You&apos;re In!
+          Check your email
         </h2>
         <p className="text-white/80 text-sm animate-[successSlideUp_0.5s_ease-out_0.3s_both]">
-          Your full program is now unlocked
+          Use the sign-in link to verify your email and open your dashboard.
         </p>
       </div>
 
       {/* What's next section */}
       <div className="p-6">
         <h3 className="text-xs text-[#94A3B8] uppercase tracking-wider font-semibold mb-4" style={{ fontFamily: "'Space Mono', monospace" }}>
-          Here&apos;s what you can do now
+          After verifying your email
         </h3>
 
         <div className="space-y-3 mb-6">
@@ -421,13 +397,13 @@ function SuccessView({ email, onClose }: { email: string; onClose: () => void })
         {/* Email note */}
         <div className="mt-6 pt-4 border-t border-[#F1F5F9] text-center">
           <p className="text-xs text-[#94A3B8]">
-            We sent a welcome email to{' '}
+            We sent a sign-in link to{' '}
             {email ? (
               <span className="font-medium text-[#475569]">{email}</span>
             ) : (
               'you'
             )}
-            <br />with a link to access your program anytime.
+            <br />Open it to verify your email and access your dashboard.
           </p>
         </div>
       </div>
@@ -460,7 +436,6 @@ export function UpsellModal({ isOpen, onClose, onEmailSubmit, onPurchase, userEm
   const [emailError, setEmailError] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
 
   // A/B Test: randomly assign variant A, B, or C
   const { variant, trackConversion, trackDismiss } = useABTest('upsell_modal_v1', ['A', 'B', 'C']);
@@ -516,39 +491,17 @@ export function UpsellModal({ isOpen, onClose, onEmailSubmit, onPurchase, userEm
       const response = await updateUser(userId, { email });
 
       if (response.success) {
-        // Show success state FIRST, before any navigation/refresh side effects
+        const signInResult = await signIn('email', { email, redirect: false, callbackUrl: '/dashboard' });
+        if (!signInResult?.ok || signInResult.error) {
+          throw new Error('Verification email could not be sent');
+        }
         setShowSuccess(true);
         onEmailSubmit(email);
         onSuccessfulSubmit?.();
-
-        // Auto sign-in to create a real NextAuth session (after success view is shown)
-        await signIn('credentials', { email, userId, redirect: false });
-        router.refresh();
-
-        // Send emails asynchronously
-        Promise.all([
-          sendEmailAction({
-            to: email,
-            subject: 'Welcome to Baisics!',
-            html: welcomeFreeTemplate({
-              upgradeLink: process.env.NEXT_PUBLIC_STRIPE_LINK,
-              programLink: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard`
-            })
-          }).catch(error => console.error('Welcome email error:', error)),
-
-          sendEmailAction({
-            to: process.env.NEXT_PUBLIC_ADMIN_EMAIL!,
-            subject: `New Free User Signup: ${email}`,
-            html: adminSignupNotificationTemplate({
-              userEmail: email,
-              isPremium: false,
-              userId,
-              programId: programId || undefined
-            })
-          }).catch(error => console.error('Admin notification error:', error))
-        ]);
       } else if (response.error === 'EMAIL_EXISTS') {
         setEmailError("This email is already registered. Please log in or use a different email.");
+      } else {
+        setEmailError("Unable to save this email. Please sign in or start a new program.");
       }
     } catch (error) {
       console.error('Error updating user:', error);

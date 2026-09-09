@@ -2,7 +2,6 @@ import { NextAuthOptions, getServerSession } from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import EmailProvider from "next-auth/providers/email";
 import GoogleProvider from "next-auth/providers/google";
-import CredentialsProvider from "next-auth/providers/credentials";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 import { sendEmail, emailConfig } from "./email";
@@ -119,34 +118,7 @@ export const authOptions: NextAuthOptions = {
         }).catch(() => {});
       },
     }),
-    CredentialsProvider({
-      id: "credentials",
-      name: "Credentials",
-      credentials: {
-        email: { label: "Email", type: "text" },
-        userId: { label: "User ID", type: "text" },
-      },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.userId) {
-          return null;
-        }
 
-        const user = await prisma.user.findUnique({
-          where: { id: credentials.userId },
-        });
-
-        if (!user || user.email !== credentials.email) {
-          return null;
-        }
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          image: user.image,
-        };
-      },
-    }),
   ],
   events: {
     createUser: async ({ user }) => {

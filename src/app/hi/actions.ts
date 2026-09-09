@@ -3,27 +3,8 @@
 import { Message, ExtractedData, Program } from "@/types";
 import { sendMessage } from "@/utils/chat";
 import { prisma } from "@/lib/prisma";
-import { sendEmail } from "@/lib/email";
 import { buildExtractionPrompt } from "@/utils/prompts/";
-
-// New server action for sending emails
-export async function sendEmailAction(options: {
-  to: string | string[];
-  subject: string;
-  text?: string;
-  html?: string;
-}) {
-  try {
-    const result = await sendEmail(options);
-    return result;
-  } catch (error) {
-    console.error('Failed to send email:', error);
-    return { success: false, error: 'Failed to send email' };
-  }
-}
-
-
-
+import { resolveAuthorizedUserId } from '@/lib/guest-auth';
 // @TODO: rename, clean up, etc
 // @TODO: i'm not sure this is properly keeping a continuation of the conversation since it chops out
 // a pretty, human-readable message instead of the entirety of what the AI has figured out
@@ -33,6 +14,11 @@ export async function processUserMessage(
   extractedData: ExtractedData | null = null
 ) {
   try {
+    const authorizedUserId = await resolveAuthorizedUserId(userId);
+    if (!authorizedUserId) {
+      return { success: false, message: 'Authentication required' };
+    }
+
     const messageHistory = messages.map(m => ({
       role: m.role === 'assistant' ? 'assistant' : 'user',
       content: m.content
@@ -49,7 +35,7 @@ export async function processUserMessage(
           content: prompt
         }
       ],
-      userId
+      authorizedUserId
     );
 
     if (!result.success) {
@@ -131,10 +117,13 @@ export async function saveDemoIntake(userId: string) {
   };
 
   try {
+    const authorizedUserId = await resolveAuthorizedUserId(userId);
+    if (!authorizedUserId) return { success: false };
+
     await prisma.userIntake.upsert({
-      where: { userId },
+      where: { userId: authorizedUserId },
       create: {
-        userId,
+        userId: authorizedUserId,
         ...DEMO_INTAKE
       },
       update: {
@@ -195,4 +184,4 @@ export async function saveDemoIntake(userId: string) {
 //       needsClarification: true
 //     };
 //   }
-// } 
+// }

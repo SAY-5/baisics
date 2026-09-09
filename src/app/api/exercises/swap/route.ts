@@ -1,18 +1,16 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { auth } from '@/auth';
+import { resolveAuthorizedUserId } from '@/lib/guest-auth';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { exerciseId, newExerciseLibraryId, userId: bodyUserId } = body;
 
-    // Get userId from session or request body (for anonymous users)
-    const session = await auth();
-    const userId = session?.user?.id || bodyUserId;
+    const userId = await resolveAuthorizedUserId(bodyUserId);
 
     if (!userId) {
-      return NextResponse.json({ error: 'userId required' }, { status: 400 });
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     if (!exerciseId || !newExerciseLibraryId) {

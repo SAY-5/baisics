@@ -15,7 +15,6 @@ import { MacroDisplay } from '@/components/MacroDisplay';
 import { ExerciseCard } from '@/components/exercise/ExerciseCard';
 import { ExerciseSwapModal } from '@/components/ExerciseSwapModal';
 import { signIn } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 
 interface ProgramDisplayProps {
   program: Program;
@@ -388,9 +387,9 @@ export const ProgramDisplay = forwardRef<ProgramDisplayRef, ProgramDisplayProps>
   const [isSticky, setIsSticky] = useState(false);
   const [inlineEmail, setInlineEmail] = useState('');
   const [inlineEmailSubmitting, setInlineEmailSubmitting] = useState(false);
+  const [inlineEmailError, setInlineEmailError] = useState('');
   const [showInlineSuccess, setShowInlineSuccess] = useState(false);
   const headerRef = useRef<HTMLDivElement>(null);
-  const router = useRouter();
 
   // Exercise swap modal state
   const [swapModalOpen, setSwapModalOpen] = useState(false);
@@ -450,28 +449,31 @@ export const ProgramDisplay = forwardRef<ProgramDisplayRef, ProgramDisplayProps>
     e.preventDefault();
     if (!inlineEmail || inlineEmailSubmitting) return;
     setInlineEmailSubmitting(true);
+    setInlineEmailError('');
     try {
       const userId = propUserId || new URLSearchParams(window.location.search).get('userId');
       if (!userId) {
-        console.error('No user ID available for inline email submit');
-        return;
+        throw new Error('Start a new program or sign in to save it.');
       }
 
       // Save email to user
       const response = await updateUser(userId, { email: inlineEmail });
 
       if (response.success) {
-        // Auto sign-in to create a real NextAuth session
-        await signIn('credentials', { email: inlineEmail, userId, redirect: false });
-        router.refresh();
-
-        setUserEmail(inlineEmail);
-        const userResult = await getUser(userId);
-        if (userResult.success && userResult.user) {
-          setUser(userResult.user);
+        const signInResult = await signIn('email', {
+          email: inlineEmail.trim().toLowerCase(), redirect: false, callbackUrl: '/dashboard',
+        });
+        if (!signInResult?.ok || signInResult.error) {
+          throw new Error('Unable to send a sign-in link. Please try again.');
         }
         setShowInlineSuccess(true);
+      } else {
+        throw new Error(response.error === 'EMAIL_EXISTS'
+          ? 'This email is already registered. Please sign in.'
+          : 'Unable to save this email. Please sign in or start a new program.');
       }
+    } catch (error) {
+      setInlineEmailError(error instanceof Error ? error.message : 'Please try again.');
     } finally {
       setInlineEmailSubmitting(false);
     }
@@ -935,6 +937,7 @@ export const ProgramDisplay = forwardRef<ProgramDisplayRef, ProgramDisplayProps>
                 ))}
               </div>
 
+              {inlineEmailError && <p role="alert" className="text-sm text-red-600 mb-3">{inlineEmailError}</p>}
               {/* Inline email capture / success state */}
               {showInlineSuccess ? (
                 <div className="text-center space-y-4">
@@ -943,8 +946,8 @@ export const ProgramDisplay = forwardRef<ProgramDisplayRef, ProgramDisplayProps>
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <h4 className="text-xl font-bold text-[#0F172A]">You&apos;re In!</h4>
-                  <p className="text-sm text-[#475569]">Your full program is now unlocked.</p>
+                  <h4 className="text-xl font-bold text-[#0F172A]">Check your email</h4>
+                  <p className="text-sm text-[#475569]">Use the sign-in link to verify your email and open your dashboard.</p>
                   <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
                     <Link
                       href="/dashboard"

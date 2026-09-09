@@ -1,174 +1,137 @@
-import { describe, it, expect } from 'vitest';
-import fs from 'fs';
-import path from 'path';
+// @vitest-environment jsdom
 
-/**
- * Tests for Phase 4: Post-Signup Success Modal (UpsellModal.tsx)
- *
- * Since @testing-library/react is NOT available in this project,
- * these tests use file-content assertions to verify the SuccessView
- * implementation matches the spec. This catches regressions in:
- * - Required UI text/content
- * - Navigation targets
- * - Feature list completeness
- * - Removed dependencies (ReactConfetti)
- */
+import { act, createElement, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const UPSELL_MODAL_PATH = path.resolve(__dirname, '../../src/app/components/UpsellModal.tsx');
-const source = fs.readFileSync(UPSELL_MODAL_PATH, 'utf-8');
+const mocks = vi.hoisted(() => ({
+  updateUser: vi.fn(), signIn: vi.fn(), refresh: vi.fn(), email: vi.fn(),
+  trackConversion: vi.fn(), trackDismiss: vi.fn(), variant: 'A',
+}));
 
-describe('UpsellModal - Post-Signup Success View (Phase 4)', () => {
+vi.mock('@/lib/actions/user', () => ({ updateUser: mocks.updateUser }));
+vi.mock('next-auth/react', () => ({ signIn: mocks.signIn }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
+vi.mock('next/link', () => ({
+  default: ({ href, children }: { href: string; children: ReactNode }) => createElement('a', { href }, children),
+}));
+vi.mock('@/utils/abTest', () => ({ useABTest: () => ({
+  variant: mocks.variant, trackConversion: mocks.trackConversion, trackDismiss: mocks.trackDismiss,
+}) }));
+vi.mock('@next/third-parties/google', () => ({ sendGTMEvent: vi.fn() }));
+vi.mock('@/app/hi/actions', () => ({ sendEmailAction: mocks.email }));
+vi.mock('@/lib/email/templates', () => ({ welcomeFreeTemplate: vi.fn(), welcomePremiumTemplate: vi.fn() }));
+vi.mock('@/lib/email/templates/admin', () => ({ adminSignupNotificationTemplate: vi.fn() }));
 
-  describe('showSuccess state management', () => {
-    it('should declare showSuccess state with initial value false', () => {
-      expect(source).toContain('useState(false)');
-      expect(source).toContain('showSuccess');
-      expect(source).toContain('setShowSuccess');
-    });
+import { UpsellModal } from '@/app/components/UpsellModal';
 
-    it('should set showSuccess to true on successful email submit', () => {
-      expect(source).toContain('setShowSuccess(true)');
-    });
+let container: HTMLDivElement;
+let root: Root;
+const onClose = vi.fn();
+const onEmailSubmit = vi.fn();
 
-    it('should reset showSuccess to false when modal opens', () => {
-      expect(source).toContain('setShowSuccess(false)');
-    });
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.variant = 'A';
+  mocks.updateUser.mockResolvedValue({ success: true });
+  mocks.signIn.mockResolvedValue({ ok: true, error: null, status: 200, url: '/dashboard' });
+  mocks.email.mockResolvedValue({ success: true });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
 
-    it('should conditionally render SuccessView when showSuccess is true', () => {
-      expect(source).toContain('showSuccess ?');
-      expect(source).toContain('<SuccessView');
-    });
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+async function render(isOpen = true) {
+  await act(async () => root.render(createElement(UpsellModal, {
+    isOpen, onClose, onEmailSubmit, onPurchase: vi.fn(),
+    userEmail: 'synthetic@example.invalid', userId: 'owner-1',
+  })));
+}
+
+async function submit() {
+  const form = container.querySelector('form');
+  expect(form).not.toBeNull();
+  await act(async () => form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+}
+
+it.each(['A', 'B', 'C'])('variant %s requests email verification before showing confirmation', async variant => {
+  mocks.variant = variant;
+  await render();
+  await submit();
+
+  expect(mocks.updateUser).toHaveBeenCalledWith('owner-1', { email: 'synthetic@example.invalid' });
+  expect(mocks.signIn).toHaveBeenCalledExactlyOnceWith('email', {
+    email: 'synthetic@example.invalid', redirect: false, callbackUrl: '/dashboard',
   });
+  expect(container.querySelector('h2')?.textContent?.trim()).toBe('Check your email');
+  expect(container.textContent).toContain('Use the sign-in link to verify your email and open your dashboard.');
+  expect(container.textContent).toContain('synthetic@example.invalid');
+  expect(container.querySelector('form')).toBeNull();
+  expect(mocks.email).not.toHaveBeenCalled();
+  expect(onEmailSubmit).toHaveBeenCalledWith('synthetic@example.invalid');
+  expect(onClose).not.toHaveBeenCalled();
+});
 
-  describe('SuccessView component structure', () => {
-    it('should define SuccessView as an internal component', () => {
-      expect(source).toMatch(/function SuccessView/);
-    });
+it('keeps confirmation hidden until the email provider reports success', async () => {
+  let resolveSignIn!: (value: { ok: boolean; error: null }) => void;
+  mocks.signIn.mockReturnValue(new Promise(resolve => { resolveSignIn = resolve; }));
+  await render();
+  await submit();
 
-    it('should accept email and onClose props', () => {
-      expect(source).toMatch(/SuccessView\(\{[^}]*email[^}]*onClose/);
-    });
+  expect(container.querySelector('form')).not.toBeNull();
+  expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+  expect(onEmailSubmit).not.toHaveBeenCalled();
+  expect(container.textContent).not.toContain('Check your email');
+  await act(async () => resolveSignIn({ ok: true, error: null }));
+  expect(container.querySelector('h2')?.textContent?.trim()).toBe('Check your email');
+});
 
-    it('should render "You\'re In!" header text', () => {
-      // The component uses &apos; for apostrophe in JSX
-      expect(source).toContain("You&apos;re In!");
-    });
+it('keeps variant C retryable when sending the verification email fails', async () => {
+  mocks.variant = 'C';
+  mocks.signIn.mockResolvedValue({ ok: false, error: 'EmailSignin', status: 500 });
+  await render();
+  await submit();
 
-    it('should render "Your full program is now unlocked" subheader', () => {
-      expect(source).toContain('Your full program is now unlocked');
-    });
+  expect(container.querySelector('form')).not.toBeNull();
+  expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
+  expect(container.textContent).not.toContain("You're All Set!");
+  expect(container.textContent).not.toContain('Check your email');
+  expect(container.textContent).toMatch(/try again/i);
+  expect(onEmailSubmit).not.toHaveBeenCalled();
 
-    it('should have coral gradient background on header', () => {
-      expect(source).toContain('from-[#FF6B6B] to-[#EF5350]');
-    });
-  });
+  mocks.signIn.mockResolvedValue({ ok: true, error: null, status: 200 });
+  await submit();
+  expect(container.querySelector('h2')?.textContent?.trim()).toBe('Check your email');
+});
 
-  describe('Unlocked features list', () => {
-    const expectedFeatures = [
-      'All program phases unlocked',
-      'Personalized nutrition plan',
-      'Progress tracking dashboard',
-      'PDF export',
-      'Food logging & meal planning',
-    ];
+it('keeps variant C errors visible when the email is already registered', async () => {
+  mocks.variant = 'C';
+  mocks.updateUser.mockResolvedValue({ success: false, error: 'EMAIL_EXISTS' });
+  await render();
+  await submit();
+  expect(container.querySelector('form')).not.toBeNull();
+  expect(container.textContent).toContain('already registered');
+  expect(mocks.signIn).not.toHaveBeenCalled();
+  expect(onEmailSubmit).not.toHaveBeenCalled();
+});
 
-    it('should define exactly 5 unlocked features', () => {
-      const featureArrayMatch = source.match(/unlockedFeatures\s*=\s*\[([\s\S]*?)\]/);
-      expect(featureArrayMatch).not.toBeNull();
-
-      const featureBlock = featureArrayMatch![1];
-      const featureStrings = featureBlock.match(/"[^"]+"/g);
-      expect(featureStrings).toHaveLength(5);
-    });
-
-    for (const feature of expectedFeatures) {
-      it(`should include "${feature}" in the feature list`, () => {
-        expect(source).toContain(feature);
-      });
-    }
-
-    it('should render features with staggered animation delays', () => {
-      expect(source).toContain('animationDelay');
-      expect(source).toMatch(/\$\{0\.4\s*\+\s*i\s*\*\s*0\.1\}s/);
-    });
-  });
-
-  describe('CTAs and navigation', () => {
-    it('should have "Go to My Dashboard" link pointing to /dashboard', () => {
-      expect(source).toContain('href="/dashboard"');
-      expect(source).toContain('Go to My Dashboard');
-    });
-
-    it('should use Next.js Link for dashboard navigation', () => {
-      expect(source).toContain("import Link from \"next/link\"");
-      // Verify the dashboard link is a <Link> not an <a>
-      expect(source).toMatch(/Link\s*\n?\s*href="\/dashboard"/);
-    });
-
-    it('should have "Continue viewing program" secondary action', () => {
-      expect(source).toContain('Continue viewing program');
-    });
-
-    it('should call onClose and window.location.reload on continue viewing', () => {
-      expect(source).toContain('handleContinueViewing');
-      expect(source).toContain('onClose()');
-      expect(source).toContain('window.location.reload()');
-    });
-  });
-
-  describe('Email confirmation note', () => {
-    it('should display email confirmation text', () => {
-      expect(source).toContain('Check your email for a welcome message');
-    });
-
-    it('should conditionally show the submitted email address', () => {
-      // The component conditionally renders the email
-      expect(source).toContain('{email}');
-      expect(source).toMatch(/email\s*&&/);
-    });
-  });
-
-  describe('CSS animations (no external dependencies)', () => {
-    it('should NOT import ReactConfetti or react-confetti', () => {
-      expect(source).not.toContain('react-confetti');
-      expect(source).not.toContain('ReactConfetti');
-      expect(source).not.toContain('Confetti from');
-    });
-
-    it('should define CSS keyframes for successFadeIn animation', () => {
-      expect(source).toContain('@keyframes successFadeIn');
-    });
-
-    it('should define CSS keyframes for successPop animation', () => {
-      expect(source).toContain('@keyframes successPop');
-    });
-
-    it('should define CSS keyframes for successSlideUp animation', () => {
-      expect(source).toContain('@keyframes successSlideUp');
-    });
-
-    it('should define CSS keyframes for confettiFloat animation', () => {
-      expect(source).toContain('@keyframes confettiFloat');
-    });
-
-    it('should use CSS-only confetti dots (not canvas-based)', () => {
-      // Verify floating confetti dots are plain divs with animations
-      expect(source).toContain('confettiFloat');
-      expect(source).not.toContain('<canvas');
-    });
-  });
-
-  describe('Success state does NOT auto-close', () => {
-    it('should not have setTimeout auto-close behavior', () => {
-      // Previous implementation had auto-close after 1.5s.
-      // Success view should persist until user clicks a CTA.
-      // Verify no auto-close timer in SuccessView.
-      const successViewBlock = source.slice(
-        source.indexOf('function SuccessView'),
-        source.indexOf('// =============================================================================', source.indexOf('function SuccessView') + 1) || source.indexOf('export function UpsellModal')
-      );
-      expect(successViewBlock).not.toContain('setTimeout');
-      expect(successViewBlock).not.toContain('autoClose');
-    });
-  });
+it('resets confirmation when the modal is closed and reopened', async () => {
+  await render();
+  await submit();
+  expect(container.querySelector('form')).toBeNull();
+  await render(false);
+  expect(container.textContent).toBe('');
+  await render();
+  expect(container.querySelector('form')).not.toBeNull();
+  expect(container.textContent).not.toContain('Check your email');
 });

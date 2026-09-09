@@ -5,37 +5,10 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { expandExerciseSynonyms } from '@/lib/exercise-synonyms';
+import { getProgramPhases, ProgramSchema, type ProgramFormData } from '@/lib/program-form';
 
-const ExerciseSchema = z.object({
-  exerciseLibraryId: z.string().uuid(),
-  name: z.string().min(1),
-  sets: z.number().int().min(1).max(20),
-  measureType: z.enum(['REPS', 'TIME', 'DISTANCE']),
-  measureValue: z.number().min(1),
-  restPeriod: z.number().int().min(0).max(600).optional(),
-  sortOrder: z.number().int(),
-});
-
-const WorkoutSchema = z.object({
-  name: z.string().min(1),
-  focus: z.string().min(1),
-  dayNumber: z.number().int().min(1),
-  exercises: z.array(ExerciseSchema).min(1),
-});
-
-const ProgramSchema = z.object({
-  name: z.string().min(1, 'Program name is required'),
-  description: z.string().optional(),
-  goal: z.string().optional(),
-  daysPerWeek: z.number().int().min(1).max(7),
-  workouts: z.array(WorkoutSchema).min(1, 'At least one workout is required'),
-});
-
-export type ProgramFormData = z.infer<typeof ProgramSchema>;
-export type WorkoutFormData = z.infer<typeof WorkoutSchema>;
-export type ExerciseFormData = z.infer<typeof ExerciseSchema>;
+export type { ProgramFormData, WorkoutFormData, ExerciseFormData } from '@/lib/program-form';
 
 export async function createManualProgram(data: ProgramFormData) {
   const session = await auth();
@@ -52,7 +25,8 @@ export async function createManualProgram(data: ProgramFormData) {
     return { error: parsed.error.flatten() };
   }
 
-  const { name, description, goal, daysPerWeek, workouts } = parsed.data;
+  const { name, description, goal, daysPerWeek } = parsed.data;
+  const phases = getProgramPhases(parsed.data);
 
   let programId: string | null = null;
 
@@ -66,50 +40,56 @@ export async function createManualProgram(data: ProgramFormData) {
           description: description || null,
           source: 'manual',
           createdBy: userId,
-        },
-      });
-
-      // Create WorkoutPlan (single phase for MVP)
-      const workoutPlan = await tx.workoutPlan.create({
-        data: {
-          userId,
-          programId: prog.id,
-          phase: 1,
           daysPerWeek,
-          splitType: goal || 'custom',
-          phaseExplanation: 'Manually created program',
-          dailyCalories: 0,
-          proteinGrams: 0,
-          carbGrams: 0,
-          fatGrams: 0,
+          durationWeeks: parsed.data.phases?.reduce((total, phase) => total + phase.durationWeeks, 0),
         },
       });
 
-      // Create Workouts and Exercises
-      for (const workout of workouts) {
-        const createdWorkout = await tx.workout.create({
+      // Keep each phase's workouts and metadata together in the transaction.
+      for (const [phaseIndex, phase] of phases.entries()) {
+        const workoutPlan = await tx.workoutPlan.create({
           data: {
-            name: workout.name,
-            focus: workout.focus,
-            dayNumber: workout.dayNumber,
-            workoutPlanId: workoutPlan.id,
+            userId,
+            programId: prog.id,
+            phase: phaseIndex + 1,
+            phaseName: phase.name,
+            phaseDurationWeeks: phase.durationWeeks,
+            daysPerWeek,
+            splitType: goal || 'custom',
+            phaseExplanation: 'Manually created program',
+            dailyCalories: 0,
+            proteinGrams: 0,
+            carbGrams: 0,
+            fatGrams: 0,
           },
         });
 
-        // Create exercises for this workout
-        for (const exercise of workout.exercises) {
-          await tx.exercise.create({
+        // Create Workouts and Exercises
+        for (const workout of phase.workouts) {
+          const createdWorkout = await tx.workout.create({
             data: {
-              name: exercise.name,
-              sets: exercise.sets,
-              measureType: exercise.measureType,
-              measureValue: exercise.measureValue,
-              restPeriod: exercise.restPeriod || 60,
-              sortOrder: exercise.sortOrder,
-              workoutId: createdWorkout.id,
-              exerciseLibraryId: exercise.exerciseLibraryId,
+              name: workout.name,
+              focus: workout.focus,
+              dayNumber: workout.dayNumber,
+              workoutPlanId: workoutPlan.id,
             },
           });
+
+          // Create exercises for this workout
+          for (const exercise of workout.exercises) {
+            await tx.exercise.create({
+              data: {
+                name: exercise.name,
+                sets: exercise.sets,
+                measureType: exercise.measureType,
+                measureValue: exercise.measureValue,
+                restPeriod: exercise.restPeriod ?? 60,
+                sortOrder: exercise.sortOrder,
+                workoutId: createdWorkout.id,
+                exerciseLibraryId: exercise.exerciseLibraryId,
+              },
+            });
+          }
         }
       }
 

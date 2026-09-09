@@ -3,6 +3,8 @@
 import { prisma } from '@/lib/prisma';
 import { User } from '@prisma/client';
 import { Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { prepareGuestSession, resolveAuthorizedUserId } from '@/lib/guest-auth';
 
 /**
  * User-related server actions
@@ -10,6 +12,7 @@ import { Prisma } from '@prisma/client';
  */
 
 export async function getUser(userId: string) {
+  if (!(await resolveAuthorizedUserId(userId))) return { success: false, user: null, error: 'UNAUTHORIZED' };
   const user = await prisma.user.findUnique({
     where: { id: userId },
   });
@@ -17,11 +20,22 @@ export async function getUser(userId: string) {
 }
 
 export async function updateUser(userId: string, data: { email?: string }): Promise<{ success: boolean; user?: User; error?: string }> {
+  if (!(await resolveAuthorizedUserId(userId))) return { success: false, error: 'UNAUTHORIZED' };
+  const parsed = z.object({ email: z.string().trim().toLowerCase().email().max(254) }).strict().safeParse(data);
+  if (!parsed.success) return { success: false, error: 'INVALID_EMAIL' };
   try {
-    const user = await prisma.user.update({
-      where: { id: userId },
-      data
+    const existing = await prisma.user.findUnique({ where: { id: userId } });
+    if (!existing) return { success: false, error: 'UNAUTHORIZED' };
+    if (existing.email === parsed.data.email) return { success: true, user: existing };
+    // Bind an email once to a new guest. Replacing an account email requires
+    // its own verification flow, never an arbitrary update by this action.
+    if (existing.email || existing.emailVerified) return { success: false, error: 'EMAIL_CHANGE_REQUIRES_VERIFICATION' };
+    const updated = await prisma.user.updateMany({
+      where: { id: userId, email: null, emailVerified: null, accounts: { none: {} } },
+      data: { email: parsed.data.email },
     });
+    if (updated.count !== 1) return { success: false, error: 'EMAIL_CHANGE_REQUIRES_VERIFICATION' };
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     return { success: true, user };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -35,13 +49,15 @@ export async function updateUser(userId: string, data: { email?: string }): Prom
 }
 
 export async function createAnonUser(userId: string) {
+  if (!z.string().uuid().safeParse(userId).success) return { success: false, error: 'Invalid guest ID' };
   try {
+    const commitGuestSession = await prepareGuestSession(userId);
     const user = await prisma.user.create({
       data: {
         id: userId,
       },
     });
-
+    commitGuestSession();
     return { success: true, user };
   } catch (error) {
     console.error('Failed to create anonymous user:', error);
@@ -50,6 +66,7 @@ export async function createAnonUser(userId: string) {
 }
 
 export async function getUserProgram(userId: string, programId: string) {
+  if (!(await resolveAuthorizedUserId(userId))) return { success: false, error: 'UNAUTHORIZED' };
   if (!userId || !programId) {
     return { success: false, error: 'User ID is required' };
   }
@@ -81,7 +98,7 @@ export async function getUserProgram(userId: string, programId: string) {
             }
           }
         },
-        createdByUser: true,
+        createdByUser: { select: { id: true, name: true, image: true } },
       },
     });
 
@@ -112,6 +129,7 @@ export async function getUserProgram(userId: string, programId: string) {
 }
 
 export async function getSessionIntake(userId: string) {
+  if (!(await resolveAuthorizedUserId(userId))) return { success: false, error: 'UNAUTHORIZED' };
   if (!userId) {
     return { success: false, error: 'User ID is required' };
   }
