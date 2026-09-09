@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { createManualProgram, type ProgramFormData, type WorkoutFormData } from '../actions';
+import type { PhaseFormData } from '@/lib/program-form';
 import { WorkoutSection } from './WorkoutSection';
 import { ExerciseSearchModal } from '@/components/ExerciseSearchModal';
 import { Plus, X, Layers } from 'lucide-react';
@@ -27,11 +28,7 @@ const PHASE_TEMPLATES = [
   { name: 'Deload', durationWeeks: 1, description: 'Recovery week' },
 ];
 
-interface Phase {
-  name: string;
-  durationWeeks: number;
-  workouts: WorkoutFormData[];
-}
+type Phase = PhaseFormData;
 
 export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
   const [isPending, startTransition] = useTransition();
@@ -189,6 +186,16 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
     // Validate all phases have workouts with exercises
     for (let i = 0; i < phases.length; i++) {
       const phase = phases[i];
+      if (!phase.name.trim() || phase.name.trim().length > 100) {
+        setError('Each phase needs a name of 1–100 characters');
+        setActivePhaseIndex(i);
+        return;
+      }
+      if (!Number.isInteger(phase.durationWeeks) || phase.durationWeeks < 1 || phase.durationWeeks > 12) {
+        setError(`${phase.name}: Duration must be between 1 and 12 whole weeks`);
+        setActivePhaseIndex(i);
+        return;
+      }
       const emptyWorkouts = phase.workouts.filter((w) => w.exercises.length === 0);
       if (emptyWorkouts.length > 0) {
         setError(`${phase.name}: Each workout must have at least one exercise`);
@@ -197,14 +204,13 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
       }
     }
 
-    // For now, use first phase workouts (multi-phase save requires action update)
-    // TODO: Update action to accept phases array
     const data: ProgramFormData = {
       name,
       description,
       goal,
       daysPerWeek,
       workouts: phases[0].workouts,
+      phases,
     };
 
     startTransition(async () => {
@@ -328,7 +334,12 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
             <input
               type="checkbox"
               checked={usePhases}
-              onChange={(e) => setUsePhases(e.target.checked)}
+              disabled={phases.length > 1}
+              onChange={(e) => {
+                setUsePhases(e.target.checked);
+                setActivePhaseIndex(0);
+              }}
+              aria-describedby="phase-toggle-help"
               className="sr-only peer"
             />
             <div className="w-10 h-6 bg-[#E2E8F0] peer-focus:ring-2 peer-focus:ring-[#FF6B6B] rounded-full peer peer-checked:bg-[#FF6B6B] transition-colors"></div>
@@ -336,7 +347,11 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
           </div>
           <div>
             <span className="text-sm font-medium text-[#0F172A]">Multi-phase program</span>
-            <p className="text-xs text-[#64748B]">Create periodized training with multiple phases</p>
+            <p id="phase-toggle-help" className="text-xs text-[#64748B]">
+              {phases.length > 1
+                ? 'Remove extra phases to switch to a single phase'
+                : 'Create periodized training with multiple phases'}
+            </p>
           </div>
         </label>
       </div>
@@ -415,6 +430,7 @@ export function ProgramBuilder({ onSave }: ProgramBuilderProps = {}) {
               <input
                 type="text"
                 value={currentPhase?.name || ''}
+                maxLength={100}
                 onChange={(e) => updatePhase(activePhaseIndex, { name: e.target.value })}
                 className="w-full px-3 py-2 text-sm rounded-lg border border-[#E2E8F0] focus:ring-2 focus:ring-[#FF6B6B] focus:border-transparent text-[#0F172A]"
               />
