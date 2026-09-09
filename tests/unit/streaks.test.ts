@@ -1,257 +1,151 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-/**
- * Tests for Streak Tracking Logic
- * Issue #194
- *
- * Business Rules:
- * - First activity starts streak at 1
- * - Same day activity doesn't change streak
- * - Consecutive day extends streak
- * - Missed day(s) resets streak to 1
- * - Longest streak is tracked separately
- * - Uses transaction to prevent race conditions
- */
-
-// Mock date-fns functions for deterministic testing
-vi.mock('date-fns', () => ({
-  startOfDay: (date: Date) => {
-    const d = new Date(date);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  },
-  differenceInDays: (date1: Date, date2: Date) => {
-    const d1 = new Date(date1);
-    const d2 = new Date(date2);
-    d1.setHours(0, 0, 0, 0);
-    d2.setHours(0, 0, 0, 0);
-    return Math.floor((d1.getTime() - d2.getTime()) / (1000 * 60 * 60 * 24));
-  }
+const { database, transaction } = vi.hoisted(() => ({
+  database: { $transaction: vi.fn(), user: { findUnique: vi.fn() } },
+  transaction: { user: { findUnique: vi.fn(), update: vi.fn() } },
 }));
 
-describe('Streak Calculation Logic', () => {
-  // Helper that mirrors the logic in streaks.ts
-  const calculateStreak = (
-    user: {
-      streakCurrent: number;
-      streakLongest: number;
-      streakLastActivityAt: Date | null;
+vi.mock('@/lib/prisma', () => ({ prisma: database }));
+
+import { getStreak, updateStreak } from '@/lib/streaks';
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.useFakeTimers();
+  database.$transaction.mockImplementation(callback => callback(transaction));
+  transaction.user.update.mockResolvedValue({});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+// Production uses local calendar days. Local date fixtures preserve that contract
+// in every host timezone, and real date-fns handles short/long days across DST.
+describe('updateStreak', () => {
+  it.each([
+    {
+      name: 'starts the first streak', today: '2024-01-15T10:00:00', last: null,
+      current: 0, longest: 0, result: { current: 1, longest: 1, extended: true },
+      write: { streakCurrent: 1, streakLongest: 1 },
     },
-    today: Date
-  ): { current: number; longest: number; extended: boolean } => {
-    const startOfDay = (date: Date) => {
-      const d = new Date(date);
-      d.setHours(0, 0, 0, 0);
-      return d;
-    };
+    {
+      name: 'leaves another activity on the same day unchanged',
+      today: '2024-01-15T20:00:00', last: '2024-01-15T08:00:00',
+      current: 5, longest: 10, result: { current: 5, longest: 10, extended: false }, write: null,
+    },
+    {
+      name: 'extends consecutive calendar days',
+      today: '2024-01-15T10:00:00', last: '2024-01-14T10:00:00',
+      current: 5, longest: 10, result: { current: 6, longest: 10, extended: true },
+      write: { streakCurrent: 6, streakLongest: 10 },
+    },
+    {
+      name: 'records a new longest streak',
+      today: '2024-01-15T10:00:00', last: '2024-01-14T10:00:00',
+      current: 10, longest: 10, result: { current: 11, longest: 11, extended: true },
+      write: { streakCurrent: 11, streakLongest: 11 },
+    },
+    {
+      name: 'extends across local midnight even less than 24 hours apart',
+      today: '2024-01-15T00:30:00', last: '2024-01-14T23:30:00',
+      current: 2, longest: 5, result: { current: 3, longest: 5, extended: true },
+      write: { streakCurrent: 3, streakLongest: 5 },
+    },
+    {
+      name: 'resets after a missed day while preserving the longest streak',
+      today: '2024-01-15T10:00:00', last: '2024-01-13T10:00:00',
+      current: 5, longest: 10, result: { current: 1, longest: 10, extended: false },
+      write: { streakCurrent: 1 },
+    },
+    {
+      name: 'resets after a long gap while preserving the longest streak',
+      today: '2024-02-01T10:00:00', last: '2024-01-01T10:00:00',
+      current: 100, longest: 100, result: { current: 1, longest: 100, extended: false },
+      write: { streakCurrent: 1 },
+    },
+    {
+      name: 'extends across a year boundary',
+      today: '2024-01-01T12:00:00', last: '2023-12-31T12:00:00',
+      current: 5, longest: 5, result: { current: 6, longest: 6, extended: true },
+      write: { streakCurrent: 6, streakLongest: 6 },
+    },
+    {
+      name: 'extends across a month boundary',
+      today: '2024-02-01T12:00:00', last: '2024-01-31T12:00:00',
+      current: 3, longest: 3, result: { current: 4, longest: 4, extended: true },
+      write: { streakCurrent: 4, streakLongest: 4 },
+    },
+    {
+      name: 'extends after the 23-hour spring DST day',
+      today: '2024-03-11T12:00:00', last: '2024-03-10T12:00:00',
+      current: 3, longest: 3, result: { current: 4, longest: 4, extended: true },
+      write: { streakCurrent: 4, streakLongest: 4 },
+    },
+    {
+      name: 'extends after the 25-hour autumn DST day',
+      today: '2024-11-04T12:00:00', last: '2024-11-03T12:00:00',
+      current: 3, longest: 3, result: { current: 4, longest: 4, extended: true },
+      write: { streakCurrent: 4, streakLongest: 4 },
+    },
+  ])('$name', async ({ today, last, current, longest, result, write }) => {
+    vi.setSystemTime(new Date(today));
+    transaction.user.findUnique.mockResolvedValue({
+      streakCurrent: current, streakLongest: longest,
+      streakLastActivityAt: last ? new Date(last) : null,
+    });
 
-    const differenceInDays = (date1: Date, date2: Date) => {
-      const d1 = startOfDay(date1);
-      const d2 = startOfDay(date2);
-      return Math.floor((d1.getTime() - d2.getTime()) / (1000 * 60 * 60 * 24));
-    };
+    await expect(updateStreak('synthetic-user')).resolves.toEqual(result);
 
-    const todayStart = startOfDay(today);
-    const lastActivity = user.streakLastActivityAt
-      ? startOfDay(user.streakLastActivityAt)
-      : null;
-
-    // First activity ever
-    if (!lastActivity) {
-      return { current: 1, longest: 1, extended: true };
+    expect(database.$transaction).toHaveBeenCalledOnce();
+    expect(transaction.user.findUnique).toHaveBeenCalledWith({
+      where: { id: 'synthetic-user' },
+      select: { streakCurrent: true, streakLongest: true, streakLastActivityAt: true },
+    });
+    if (write) {
+      const localMidnight = new Date(today);
+      localMidnight.setHours(0, 0, 0, 0);
+      expect(transaction.user.update).toHaveBeenCalledExactlyOnceWith({
+        where: { id: 'synthetic-user' },
+        data: { ...write, streakLastActivityAt: localMidnight },
+      });
+    } else {
+      expect(transaction.user.update).not.toHaveBeenCalled();
     }
-
-    const daysSince = differenceInDays(todayStart, lastActivity);
-
-    // Already logged today
-    if (daysSince === 0) {
-      return {
-        current: user.streakCurrent,
-        longest: user.streakLongest,
-        extended: false
-      };
-    }
-
-    // Consecutive day - extend streak
-    if (daysSince === 1) {
-      const newStreak = user.streakCurrent + 1;
-      const newLongest = Math.max(user.streakLongest, newStreak);
-      return { current: newStreak, longest: newLongest, extended: true };
-    }
-
-    // Streak broken - reset to 1
-    return { current: 1, longest: user.streakLongest, extended: false };
-  };
-
-  describe('First workout', () => {
-    it('should start streak at 1 for first ever activity', () => {
-      const user = {
-        streakCurrent: 0,
-        streakLongest: 0,
-        streakLastActivityAt: null
-      };
-      const result = calculateStreak(user, new Date('2024-01-15T10:00:00Z'));
-      expect(result.current).toBe(1);
-      expect(result.longest).toBe(1);
-      expect(result.extended).toBe(true);
-    });
   });
 
-  describe('Same day activity', () => {
-    it('should not change streak for second workout same day', () => {
-      const user = {
-        streakCurrent: 5,
-        streakLongest: 10,
-        streakLastActivityAt: new Date('2024-01-15T08:00:00Z')
-      };
-      const result = calculateStreak(user, new Date('2024-01-15T18:00:00Z'));
-      expect(result.current).toBe(5);
-      expect(result.longest).toBe(10);
-      expect(result.extended).toBe(false);
-    });
-
-    it('should not change streak for multiple workouts same day', () => {
-      const user = {
-        streakCurrent: 3,
-        streakLongest: 3,
-        streakLastActivityAt: new Date('2024-01-15T08:00:00')
-      };
-      const result = calculateStreak(user, new Date('2024-01-15T20:00:00'));
-      expect(result.current).toBe(3);
-      expect(result.extended).toBe(false);
-    });
+  it('rejects an unknown user without writing', async () => {
+    transaction.user.findUnique.mockResolvedValue(null);
+    await expect(updateStreak('missing-user')).rejects.toThrow('User not found');
+    expect(transaction.user.update).not.toHaveBeenCalled();
   });
 
-  describe('Consecutive day', () => {
-    it('should extend streak by 1 for consecutive day', () => {
-      const user = {
-        streakCurrent: 5,
-        streakLongest: 10,
-        streakLastActivityAt: new Date('2024-01-14T10:00:00Z')
-      };
-      const result = calculateStreak(user, new Date('2024-01-15T10:00:00Z'));
-      expect(result.current).toBe(6);
-      expect(result.longest).toBe(10);
-      expect(result.extended).toBe(true);
+  it('propagates a failed transaction write instead of reporting a saved streak', async () => {
+    transaction.user.findUnique.mockResolvedValue({
+      streakCurrent: 0, streakLongest: 0, streakLastActivityAt: null,
     });
-
-    it('should update longest when current exceeds it', () => {
-      const user = {
-        streakCurrent: 10,
-        streakLongest: 10,
-        streakLastActivityAt: new Date('2024-01-14T10:00:00Z')
-      };
-      const result = calculateStreak(user, new Date('2024-01-15T10:00:00Z'));
-      expect(result.current).toBe(11);
-      expect(result.longest).toBe(11);
-      expect(result.extended).toBe(true);
-    });
-
-    it('should handle late night to early morning consecutive', () => {
-      const user = {
-        streakCurrent: 2,
-        streakLongest: 5,
-        streakLastActivityAt: new Date('2024-01-14T23:30:00Z')
-      };
-      const result = calculateStreak(user, new Date('2024-01-15T06:00:00Z'));
-      expect(result.current).toBe(3);
-      expect(result.extended).toBe(true);
-    });
-  });
-
-  describe('Streak broken', () => {
-    it('should reset to 1 when 2 days pass', () => {
-      const user = {
-        streakCurrent: 5,
-        streakLongest: 10,
-        streakLastActivityAt: new Date('2024-01-13T10:00:00Z')
-      };
-      const result = calculateStreak(user, new Date('2024-01-15T10:00:00Z'));
-      expect(result.current).toBe(1);
-      expect(result.longest).toBe(10); // Longest preserved
-      expect(result.extended).toBe(false);
-    });
-
-    it('should reset to 1 when many days pass', () => {
-      const user = {
-        streakCurrent: 100,
-        streakLongest: 100,
-        streakLastActivityAt: new Date('2024-01-01T10:00:00Z')
-      };
-      const result = calculateStreak(user, new Date('2024-02-01T10:00:00Z'));
-      expect(result.current).toBe(1);
-      expect(result.longest).toBe(100);
-      expect(result.extended).toBe(false);
-    });
-
-    it('should preserve longest streak after reset', () => {
-      const user = {
-        streakCurrent: 3,
-        streakLongest: 50,
-        streakLastActivityAt: new Date('2024-01-10T10:00:00Z')
-      };
-      const result = calculateStreak(user, new Date('2024-01-15T10:00:00Z'));
-      expect(result.current).toBe(1);
-      expect(result.longest).toBe(50);
-    });
-  });
-
-  describe('Edge cases', () => {
-    it('should extend streak for consecutive calendar days', () => {
-      // Use midday times to avoid timezone issues
-      const user = {
-        streakCurrent: 1,
-        streakLongest: 1,
-        streakLastActivityAt: new Date('2024-01-14T12:00:00')
-      };
-      const result = calculateStreak(user, new Date('2024-01-15T12:00:00'));
-      expect(result.current).toBe(2);
-      expect(result.extended).toBe(true);
-    });
-
-    it('should handle year boundary', () => {
-      const user = {
-        streakCurrent: 5,
-        streakLongest: 5,
-        streakLastActivityAt: new Date('2023-12-31T12:00:00')
-      };
-      const result = calculateStreak(user, new Date('2024-01-01T12:00:00'));
-      expect(result.current).toBe(6);
-      expect(result.extended).toBe(true);
-    });
-
-    it('should handle month boundary', () => {
-      const user = {
-        streakCurrent: 3,
-        streakLongest: 3,
-        streakLastActivityAt: new Date('2024-01-31T12:00:00')
-      };
-      const result = calculateStreak(user, new Date('2024-02-01T12:00:00'));
-      expect(result.current).toBe(4);
-      expect(result.extended).toBe(true);
-    });
+    transaction.user.update.mockRejectedValue(new Error('Synthetic write failure'));
+    await expect(updateStreak('synthetic-user')).rejects.toThrow('Synthetic write failure');
   });
 });
 
-describe('getStreak Warning Behavior', () => {
-  type UserStreak = { streakCurrent: number; streakLongest: number } | null;
-
-  const getStreakResult = (user: UserStreak) => {
-    if (!user) {
-      return { current: 0, longest: 0 };
-    }
-    return { current: user.streakCurrent, longest: user.streakLongest };
-  };
-
-  it('should return zeros for invalid userId with warning', () => {
-    const result = getStreakResult(null);
-    expect(result.current).toBe(0);
-    expect(result.longest).toBe(0);
+describe('getStreak', () => {
+  it('returns zeros and warns for an unknown user', async () => {
+    database.user.findUnique.mockResolvedValue(null);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(getStreak('missing-user')).resolves.toEqual({ current: 0, longest: 0 });
+    expect(warn).toHaveBeenCalledWith('getStreak called with invalid userId:', 'missing-user');
+    expect(database.$transaction).not.toHaveBeenCalled();
   });
 
-  it('should return actual values for valid user', () => {
-    const result = getStreakResult({ streakCurrent: 5, streakLongest: 10 });
-    expect(result.current).toBe(5);
-    expect(result.longest).toBe(10);
+  it('reads the requested user without modifying the streak', async () => {
+    database.user.findUnique.mockResolvedValue({ streakCurrent: 5, streakLongest: 10 });
+    await expect(getStreak('synthetic-user')).resolves.toEqual({ current: 5, longest: 10 });
+    expect(database.user.findUnique).toHaveBeenCalledWith({
+      where: { id: 'synthetic-user' }, select: { streakCurrent: true, streakLongest: true },
+    });
+    expect(database.$transaction).not.toHaveBeenCalled();
+    expect(transaction.user.update).not.toHaveBeenCalled();
   });
 });

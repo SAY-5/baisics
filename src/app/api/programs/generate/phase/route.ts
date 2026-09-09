@@ -1,4 +1,4 @@
-import { auth } from '@/auth';
+import { resolveAuthorizedUserId } from '@/lib/guest-auth';
 import { prisma } from '@/lib/prisma';
 import { ExerciseMeasureUnit, ExerciseMeasureType } from '@prisma/client';
 
@@ -91,7 +91,6 @@ interface PhaseGenerationRequest {
  */
 export async function POST(request: Request) {
   const startTime = Date.now();
-  const session = await auth();
 
   let body: PhaseGenerationRequest;
   try {
@@ -103,16 +102,29 @@ export async function POST(request: Request) {
     });
   }
 
-  // Allow userId from session OR from body (for anonymous /hi flow)
-  const userId = session?.user?.id || body.userId;
+  const userId = await resolveAuthorizedUserId(body.userId);
   if (!userId) {
-    return new Response(JSON.stringify({ error: 'Missing userId' }), {
+    return new Response(JSON.stringify({ error: 'Authentication required' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },
     });
   }
 
   const { phaseNumber, totalPhases, previousPhases, programId: existingProgramId } = body;
+
+  // Verify the destination before generating paid content or changing intake data.
+  if (existingProgramId) {
+    const program = await prisma.program.findFirst({
+      where: { id: existingProgramId, createdBy: userId },
+      select: { id: true },
+    });
+    if (!program) {
+      return new Response(JSON.stringify({ error: 'Program not found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+  }
 
   // Check generation limits on first phase only (one program = one generation credit)
   if (phaseNumber === 1) {

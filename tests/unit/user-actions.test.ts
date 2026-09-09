@@ -1,390 +1,247 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Prisma } from '@prisma/client';
 
-/**
- * Tests for User Actions (from start/actions.ts)
- * Issue #168 - Legacy Cleanup
- *
- * These tests cover the 5 active functions that will be preserved:
- * - getUser
- * - updateUser
- * - createAnonUser
- * - getUserProgram
- * - getSessionIntake
- */
-
-// Mock Prisma - must be hoisted
-vi.mock('@/lib/prisma', () => ({
-  prisma: {
-    user: {
-      findUnique: vi.fn(),
-      update: vi.fn(),
-      create: vi.fn(),
-    },
-    program: {
-      findFirst: vi.fn(),
-    },
-    userIntake: {
-      findFirst: vi.fn(),
-    },
+const mocks = vi.hoisted(() => ({
+  auth: vi.fn(), cookies: { get: vi.fn(), set: vi.fn() },
+  user: {
+    findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), updateMany: vi.fn(), create: vi.fn(),
   },
+  program: { findFirst: vi.fn() }, intake: { findFirst: vi.fn() },
 }));
+vi.mock('@/lib/auth', () => ({ auth: mocks.auth }));
+vi.mock('next/headers', () => ({ cookies: async () => mocks.cookies }));
+vi.mock('@/lib/prisma', () => ({ prisma: {
+  user: mocks.user, program: mocks.program, userIntake: mocks.intake,
+} }));
 
-// Import after mocking
-import { prisma } from '@/lib/prisma';
+// Keep the real ownership resolver and JWT encoding/decoding. Only the incoming
+// session, cookie store, and database are replaced with synthetic boundaries.
 import {
-  getUser,
-  updateUser,
-  createAnonUser,
-  getUserProgram,
-  getSessionIntake
+  getUser, updateUser, createAnonUser, getUserProgram, getSessionIntake,
 } from '@/lib/actions/user';
 
-// Type assertion for mocked prisma
-const mockPrisma = prisma as unknown as {
-  user: {
-    findUnique: ReturnType<typeof vi.fn>;
-    update: ReturnType<typeof vi.fn>;
-    create: ReturnType<typeof vi.fn>;
-  };
-  program: {
-    findFirst: ReturnType<typeof vi.fn>;
-  };
-  userIntake: {
-    findFirst: ReturnType<typeof vi.fn>;
-  };
-};
+const userId = '11111111-1111-4111-8111-111111111111';
+const otherId = '22222222-2222-4222-8222-222222222222';
+const guest = { id: userId, email: null, emailVerified: null, accounts: [] };
 
-describe('User Actions', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  // ============================================
-  // getUser Tests
-  // ============================================
-  describe('getUser', () => {
-    it('returns user when found', async () => {
-      const mockUser = {
-        id: 'user-123',
-        email: 'test@example.com',
-        name: 'Test User',
-      };
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-
-      const result = await getUser('user-123');
-
-      expect(result.success).toBe(true);
-      expect(result.user).toEqual(mockUser);
-      expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
-        where: { id: 'user-123' },
-      });
-    });
-
-    it('returns null user when not found', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(null);
-
-      const result = await getUser('nonexistent');
-
-      expect(result.success).toBe(true);
-      expect(result.user).toBeNull();
-    });
-
-    it('handles empty userId', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(null);
-
-      const result = await getUser('');
-
-      expect(result.success).toBe(true);
-      expect(result.user).toBeNull();
-    });
-  });
-
-  // ============================================
-  // updateUser Tests
-  // ============================================
-  describe('updateUser', () => {
-    it('updates user email successfully', async () => {
-      const updatedUser = {
-        id: 'user-123',
-        email: 'new@example.com',
-      };
-      mockPrisma.user.update.mockResolvedValue(updatedUser);
-
-      const result = await updateUser('user-123', { email: 'new@example.com' });
-
-      expect(result.success).toBe(true);
-      expect(result.user).toEqual(updatedUser);
-      expect(mockPrisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'user-123' },
-        data: { email: 'new@example.com' },
-      });
-    });
-
-    it('returns UNKNOWN_ERROR on database failures', async () => {
-      mockPrisma.user.update.mockRejectedValue(new Error('Database connection failed'));
-
-      const result = await updateUser('user-123', { email: 'test@example.com' });
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('UNKNOWN_ERROR');
-    });
-  });
-
-  // ============================================
-  // createAnonUser Tests
-  // ============================================
-  describe('createAnonUser', () => {
-    it('creates anonymous user successfully', async () => {
-      const newUser = {
-        id: 'anon-user-123',
-        email: null,
-      };
-      mockPrisma.user.create.mockResolvedValue(newUser);
-
-      const result = await createAnonUser('anon-user-123');
-
-      expect(result.success).toBe(true);
-      expect(result.user).toEqual(newUser);
-      expect(mockPrisma.user.create).toHaveBeenCalledWith({
-        data: { id: 'anon-user-123' },
-      });
-    });
-
-    it('returns error when creation fails', async () => {
-      mockPrisma.user.create.mockRejectedValue(new Error('Database error'));
-
-      const result = await createAnonUser('anon-user-123');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('Failed to create anonymous user');
-    });
-
-    it('handles duplicate user id gracefully', async () => {
-      const prismaError = new Error('Unique constraint failed');
-      (prismaError as any).code = 'P2002';
-      mockPrisma.user.create.mockRejectedValue(prismaError);
-
-      const result = await createAnonUser('existing-user');
-
-      expect(result.success).toBe(false);
-    });
-  });
-
-  // ============================================
-  // getUserProgram Tests
-  // ============================================
-  describe('getUserProgram', () => {
-    const mockProgram = {
-      id: 'program-123',
-      name: 'Test Program',
-      description: 'A test program',
-      userImages: [],
-      workoutPlans: [
-        {
-          id: 'plan-1',
-          phase: 1,
-          fatGrams: 80,
-          proteinGrams: 150,
-          carbGrams: 200,
-          dailyCalories: 2100,
-          workouts: [
-            {
-              id: 'workout-1',
-              dayNumber: 1,
-              exercises: [
-                { id: 'ex-1', name: 'Squat', sortOrder: 1 },
-              ],
-            },
-          ],
-        },
-      ],
-      createdByUser: { id: 'user-123', name: 'Creator' },
-    };
-
-    it('returns program with nutrition mapped correctly', async () => {
-      mockPrisma.program.findFirst.mockResolvedValue(mockProgram);
-
-      const result = await getUserProgram('user-123', 'program-123');
-
-      expect(result.success).toBe(true);
-      expect(result.program).toBeDefined();
-      expect(result.program?.workoutPlans[0].nutrition).toEqual({
-        macros: {
-          fats: 80,
-          protein: 150,
-          carbs: 200,
-        },
-        dailyCalories: 2100,
-      });
-    });
-
-    it('returns error when userId is missing', async () => {
-      const result = await getUserProgram('', 'program-123');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('User ID is required');
-    });
-
-    it('returns error when programId is missing', async () => {
-      const result = await getUserProgram('user-123', '');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('User ID is required');
-    });
-
-    it('returns error when program not found', async () => {
-      mockPrisma.program.findFirst.mockResolvedValue(null);
-
-      const result = await getUserProgram('user-123', 'nonexistent');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('Program not found');
-    });
-
-    it('includes correct query structure', async () => {
-      mockPrisma.program.findFirst.mockResolvedValue(mockProgram);
-
-      await getUserProgram('user-123', 'program-123');
-
-      expect(mockPrisma.program.findFirst).toHaveBeenCalledWith({
-        where: {
-          workoutPlans: {
-            some: {
-              userId: 'user-123',
-            },
-          },
-          id: 'program-123',
-        },
-        include: expect.objectContaining({
-          userImages: true,
-          workoutPlans: expect.any(Object),
-          createdByUser: true,
-        }),
-      });
-    });
-
-    it('handles database errors gracefully', async () => {
-      mockPrisma.program.findFirst.mockRejectedValue(new Error('Connection lost'));
-
-      const result = await getUserProgram('user-123', 'program-123');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('Failed to fetch program');
-    });
-  });
-
-  // ============================================
-  // getSessionIntake Tests
-  // ============================================
-  describe('getSessionIntake', () => {
-    const mockIntake = {
-      id: 'intake-123',
-      userId: 'user-123',
-      sex: 'male',
-      trainingGoal: 'muscle building',
-      daysAvailable: 4,
-      weight: 180,
-      height: 72,
-      age: 30,
-      createdAt: new Date(),
-    };
-
-    it('returns intake when found', async () => {
-      mockPrisma.userIntake.findFirst.mockResolvedValue(mockIntake);
-
-      const result = await getSessionIntake('user-123');
-
-      expect(result.success).toBe(true);
-      expect(result.intake).toEqual(mockIntake);
-    });
-
-    it('returns error when userId is missing', async () => {
-      const result = await getSessionIntake('');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('User ID is required');
-    });
-
-    it('returns null intake when not found', async () => {
-      mockPrisma.userIntake.findFirst.mockResolvedValue(null);
-
-      const result = await getSessionIntake('user-123');
-
-      expect(result.success).toBe(true);
-      expect(result.intake).toBeNull();
-    });
-
-    it('queries with correct ordering', async () => {
-      mockPrisma.userIntake.findFirst.mockResolvedValue(mockIntake);
-
-      await getSessionIntake('user-123');
-
-      expect(mockPrisma.userIntake.findFirst).toHaveBeenCalledWith({
-        where: { userId: 'user-123' },
-        orderBy: { createdAt: 'desc' },
-      });
-    });
-
-    it('handles database errors gracefully', async () => {
-      mockPrisma.userIntake.findFirst.mockRejectedValue(new Error('Database error'));
-
-      const result = await getSessionIntake('user-123');
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('Failed to fetch intake data');
-    });
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv('NODE_ENV', 'test');
+  vi.stubEnv('NEXTAUTH_SECRET', 'synthetic-user-action-secret-with-at-least-32-characters');
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  mocks.auth.mockResolvedValue({ user: { id: userId } });
+  mocks.user.findUnique.mockResolvedValue(guest);
+  mocks.user.create.mockResolvedValue(guest);
+  mocks.user.updateMany.mockResolvedValue({ count: 1 });
+  mocks.user.findUniqueOrThrow.mockResolvedValue({ ...guest, email: 'new@example.invalid' });
+  const cookies = new Map<string, string>();
+  mocks.cookies.set.mockImplementation((name: string, value: string) => cookies.set(name, value));
+  mocks.cookies.get.mockImplementation((name: string) => {
+    const value = cookies.get(name);
+    return value ? { value } : undefined;
   });
 });
 
-// ============================================
-// Integration-style Tests (Logic Validation)
-// ============================================
-describe('User Actions - Business Logic', () => {
-  describe('getUserProgram nutrition mapping', () => {
-    it('correctly transforms DB schema to API response format', () => {
-      // This tests the transformation logic inline
-      const dbPlan = {
-        fatGrams: 80,
-        proteinGrams: 150,
-        carbGrams: 200,
-        dailyCalories: 2100,
-      };
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
-      const nutrition = {
-        macros: {
-          fats: dbPlan.fatGrams,
-          protein: dbPlan.proteinGrams,
-          carbs: dbPlan.carbGrams,
-        },
-        dailyCalories: dbPlan.dailyCalories,
-      };
+async function startGuestRequest() {
+  mocks.auth.mockResolvedValue(null);
+  expect(await createAnonUser(userId)).toMatchObject({ success: true });
+}
 
-      expect(nutrition.macros.fats).toBe(80);
-      expect(nutrition.macros.protein).toBe(150);
-      expect(nutrition.macros.carbs).toBe(200);
-      expect(nutrition.dailyCalories).toBe(2100);
-    });
+describe('getUser', () => {
+  it('returns the authenticated owner', async () => {
+    const user = { ...guest, email: 'owner@example.invalid', name: 'Synthetic owner' };
+    mocks.user.findUnique.mockResolvedValue(user);
+    await expect(getUser(userId)).resolves.toEqual({ success: true, user });
+    expect(mocks.user.findUnique).toHaveBeenCalledWith({ where: { id: userId } });
+  });
 
-    it('handles null macro values', () => {
-      const dbPlan = {
-        fatGrams: null,
-        proteinGrams: null,
-        carbGrams: null,
-        dailyCalories: null,
-      };
+  it('returns null if the authenticated account no longer exists', async () => {
+    mocks.user.findUnique.mockResolvedValue(null);
+    await expect(getUser(userId)).resolves.toEqual({ success: true, user: null });
+  });
 
-      const nutrition = {
-        macros: {
-          fats: dbPlan.fatGrams,
-          protein: dbPlan.proteinGrams,
-          carbs: dbPlan.carbGrams,
-        },
-        dailyCalories: dbPlan.dailyCalories,
-      };
+  it('rejects an empty identity without querying the database', async () => {
+    expect(await getUser('')).toMatchObject({ success: false, error: 'UNAUTHORIZED' });
+    expect(mocks.user.findUnique).not.toHaveBeenCalled();
+  });
 
-      expect(nutrition.macros.fats).toBeNull();
-      expect(nutrition.macros.protein).toBeNull();
-      expect(nutrition.dailyCalories).toBeNull();
+  it('allows a newly created guest to read its own record using its issued cookie', async () => {
+    await startGuestRequest();
+    expect(await getUser(userId)).toMatchObject({ success: true, user: guest });
+  });
+});
+
+describe('updateUser', () => {
+  it('binds a normalized email once for the guest that holds the issued cookie', async () => {
+    await startGuestRequest();
+    const result = await updateUser(userId, { email: ' NEW@example.invalid ' });
+    expect(result).toMatchObject({ success: true, user: { id: userId, email: 'new@example.invalid' } });
+    expect(mocks.user.updateMany).toHaveBeenCalledWith({
+      where: { id: userId, email: null, emailVerified: null, accounts: { none: {} } },
+      data: { email: 'new@example.invalid' },
     });
   });
+
+  it('lets the owner retry the same email without changing the account', async () => {
+    mocks.user.findUnique.mockResolvedValue({ ...guest, email: 'new@example.invalid' });
+    expect(await updateUser(userId, { email: 'new@example.invalid' })).toMatchObject({ success: true });
+    expect(mocks.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('maps an email uniqueness conflict to a retryable registration error', async () => {
+    await startGuestRequest();
+    mocks.user.updateMany.mockRejectedValue(new Prisma.PrismaClientKnownRequestError(
+      'Synthetic email conflict', { code: 'P2002', clientVersion: 'synthetic' },
+    ));
+    expect(await updateUser(userId, { email: 'new@example.invalid' }))
+      .toMatchObject({ success: false, error: 'EMAIL_EXISTS' });
+  });
+
+  it('returns an error rather than success if the conditional write fails', async () => {
+    await startGuestRequest();
+    mocks.user.updateMany.mockRejectedValue(new Error('Synthetic connection failure'));
+    expect(await updateUser(userId, { email: 'new@example.invalid' }))
+      .toMatchObject({ success: false, error: 'UNKNOWN_ERROR' });
+  });
+
+  it('rejects malformed email without a database write', async () => {
+    expect(await updateUser(userId, { email: 'not-an-email' }))
+      .toMatchObject({ success: false, error: 'INVALID_EMAIL' });
+    expect(mocks.user.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('createAnonUser', () => {
+  it('creates a new UUID guest before issuing its ownership cookie', async () => {
+    expect(await createAnonUser(userId)).toMatchObject({ success: true, user: guest });
+    expect(mocks.user.create).toHaveBeenCalledWith({ data: { id: userId } });
+    expect(mocks.cookies.set).toHaveBeenCalledOnce();
+    expect(mocks.user.create.mock.invocationCallOrder[0])
+      .toBeLessThan(mocks.cookies.set.mock.invocationCallOrder[0]);
+  });
+
+  it('rejects an invalid guest ID before creating a row or cookie', async () => {
+    expect(await createAnonUser('not-a-uuid')).toMatchObject({ success: false, error: 'Invalid guest ID' });
+    expect(mocks.user.create).not.toHaveBeenCalled();
+    expect(mocks.cookies.set).not.toHaveBeenCalled();
+  });
+
+  it.each(['Synthetic database failure', 'Synthetic duplicate ID'])('does not issue ownership proof after %s', async message => {
+    mocks.user.create.mockRejectedValue(new Error(message));
+    expect(await createAnonUser(userId)).toMatchObject({ success: false, error: 'Failed to create anonymous user' });
+    expect(mocks.user.create).toHaveBeenCalled();
+    expect(mocks.cookies.set).not.toHaveBeenCalled();
+  });
+});
+
+const program = {
+  id: 'program-1', name: 'Synthetic program', userImages: [],
+  workoutPlans: [{
+    id: 'plan-1', phase: 1, fatGrams: 80, proteinGrams: 150, carbGrams: 200,
+    dailyCalories: 2100, workouts: [{ id: 'workout-1', dayNumber: 1, exercises: [] }],
+  }],
+  createdByUser: { id: userId },
+};
+
+describe('getUserProgram', () => {
+  it('returns only a public coach profile for an assigned client\'s program', async () => {
+    const coach = {
+      id: otherId, name: 'Synthetic coach', image: null,
+      password: 'synthetic-private-value', email: 'private@example.invalid', stripeCustomerId: 'synthetic-customer',
+    };
+    mocks.program.findFirst.mockImplementation(async ({ where, include }) => {
+      expect(where.workoutPlans.some.userId).toBe(userId);
+      return { ...program, createdByUser: include.createdByUser === true ? coach : Object.fromEntries(
+        Object.entries(coach).filter(([key]) => include.createdByUser.select[key]),
+      ) };
+    });
+    const result = await getUserProgram(userId, 'program-1');
+    expect(result.success).toBe(true);
+    expect(result.program?.createdByUser).toEqual({ id: otherId, name: 'Synthetic coach', image: null });
+  });
+
+  it('maps nutrition while restricting the program query to the authenticated owner', async () => {
+    mocks.program.findFirst.mockResolvedValue(program);
+    const result = await getUserProgram(userId, 'program-1');
+    expect(result.success).toBe(true);
+    expect(result.program?.workoutPlans[0].nutrition).toEqual({
+      macros: { fats: 80, protein: 150, carbs: 200 }, dailyCalories: 2100,
+    });
+    expect(mocks.program.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'program-1', workoutPlans: { some: { userId } } },
+    }));
+  });
+
+  it('preserves null nutrition fields in the real action response', async () => {
+    mocks.program.findFirst.mockResolvedValue({ ...program, workoutPlans: [{
+      ...program.workoutPlans[0], fatGrams: null, proteinGrams: null, carbGrams: null, dailyCalories: null,
+    }] });
+    const result = await getUserProgram(userId, 'program-1');
+    expect(result.program?.workoutPlans[0].nutrition).toEqual({
+      macros: { fats: null, protein: null, carbs: null }, dailyCalories: null,
+    });
+  });
+
+  it('rejects an empty user ID before reading a program', async () => {
+    expect(await getUserProgram('', 'program-1')).toMatchObject({ success: false, error: 'UNAUTHORIZED' });
+    expect(mocks.program.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('rejects a missing program ID before querying', async () => {
+    expect(await getUserProgram(userId, '')).toMatchObject({ success: false, error: 'User ID is required' });
+    expect(mocks.program.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('reports a missing program', async () => {
+    mocks.program.findFirst.mockResolvedValue(null);
+    expect(await getUserProgram(userId, 'missing')).toMatchObject({ success: false, error: 'Program not found' });
+  });
+
+  it('handles a database read failure', async () => {
+    mocks.program.findFirst.mockRejectedValue(new Error('Synthetic connection failure'));
+    expect(await getUserProgram(userId, 'program-1')).toMatchObject({ success: false, error: 'Failed to fetch program' });
+  });
+});
+
+describe('getSessionIntake', () => {
+  it('reads the newest intake belonging to the authenticated owner', async () => {
+    const intake = { id: 'intake-1', userId, trainingGoal: 'Synthetic strength' };
+    mocks.intake.findFirst.mockResolvedValue(intake);
+    expect(await getSessionIntake(userId)).toEqual({ success: true, intake });
+    expect(mocks.intake.findFirst).toHaveBeenCalledWith({
+      where: { userId }, orderBy: { createdAt: 'desc' },
+    });
+  });
+
+  it('returns null when no intake exists', async () => {
+    mocks.intake.findFirst.mockResolvedValue(null);
+    expect(await getSessionIntake(userId)).toEqual({ success: true, intake: null });
+  });
+
+  it('rejects a missing identity without a database read', async () => {
+    expect(await getSessionIntake('')).toMatchObject({ success: false, error: 'UNAUTHORIZED' });
+    expect(mocks.intake.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('handles a database read failure', async () => {
+    mocks.intake.findFirst.mockRejectedValue(new Error('Synthetic connection failure'));
+    expect(await getSessionIntake(userId)).toMatchObject({ success: false, error: 'Failed to fetch intake data' });
+  });
+});
+
+it.each([null, { user: { id: otherId } }])('rejects account access with an absent or different session: %j', async session => {
+  mocks.auth.mockResolvedValue(session);
+  expect(await getUser(userId)).toMatchObject({ success: false, error: 'UNAUTHORIZED' });
+  expect(await updateUser(userId, { email: 'new@example.invalid' })).toMatchObject({ success: false, error: 'UNAUTHORIZED' });
+  expect(await getUserProgram(userId, 'program-1')).toMatchObject({ success: false, error: 'UNAUTHORIZED' });
+  expect(await getSessionIntake(userId)).toMatchObject({ success: false, error: 'UNAUTHORIZED' });
+  expect(mocks.user.findUnique).not.toHaveBeenCalled();
+  expect(mocks.user.updateMany).not.toHaveBeenCalled();
+  expect(mocks.program.findFirst).not.toHaveBeenCalled();
+  expect(mocks.intake.findFirst).not.toHaveBeenCalled();
 });

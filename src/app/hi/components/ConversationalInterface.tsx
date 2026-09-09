@@ -88,6 +88,8 @@ export const ConversationalInterface = forwardRef<ConversationalIntakeRef, Conve
   const [isGeneratingProgram, setIsGeneratingProgram] = useState(false);
   const [isUpsellOpen, setIsUpsellOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const submissionInFlight = useRef(false);
+  const welcomeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [currentProfileIndex, setCurrentProfileIndex] = useState(Math.floor(Math.random() * Object.keys(SAMPLE_PROFILES).length));
   const [showDataReview, setShowDataReview] = useState(false);
   const [localUserId, setLocalUserId] = useState(userId);
@@ -182,7 +184,8 @@ export const ConversationalInterface = forwardRef<ConversationalIntakeRef, Conve
     if (isReturningUser) return;
 
     setIsTyping(true);
-    setTimeout(() => {
+    welcomeTimer.current = setTimeout(() => {
+      welcomeTimer.current = null;
       setMessages([
         {
           role: "assistant",
@@ -191,6 +194,9 @@ export const ConversationalInterface = forwardRef<ConversationalIntakeRef, Conve
       ]);
       setIsTyping(false);
     }, 1000);
+    return () => {
+      if (welcomeTimer.current) clearTimeout(welcomeTimer.current);
+    };
   }, [isReturningUser]);
   
   useEffect(() => {
@@ -259,10 +265,10 @@ export const ConversationalInterface = forwardRef<ConversationalIntakeRef, Conve
   };
 
   // Work on getting the right data from the user to generate a program
-  const handleInitialIntake = async (userMessage: Message, _: string) => {
+  const handleInitialIntake = async (userMessage: Message, activeUserId: string) => {
     try {
       // Pass existing extractedData so returning users don't get asked redundant questions (#107)
-      const result = await processUserMessage([...messages, userMessage], localUserId, extractedData as any);
+      const result = await processUserMessage([...messages, userMessage], activeUserId, extractedData as any);
 
       if (result.success) {
         if (result.extractedData) {
@@ -387,49 +393,51 @@ export const ConversationalInterface = forwardRef<ConversationalIntakeRef, Conve
     setIsTyping(false);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent, submittedValue = inputValue) => {
     e.preventDefault();
+    const content = submittedValue.trim();
+    if (!content || submissionInFlight.current || isGeneratingProgram || (isTyping && messages.length > 0)) return;
 
-    sendGTMEvent({ event: 'chat message sent', value: inputValue.trim() })
-    
-    if (!inputValue.trim()) return;
+    // Guard synchronously; quick prompts can fire again before React rerenders.
+    submissionInFlight.current = true;
+    try {
+      sendGTMEvent({ event: 'chat message sent', value: content });
+      if (welcomeTimer.current) {
+        clearTimeout(welcomeTimer.current);
+        welcomeTimer.current = null;
+      }
+      const userMessage: Message = { role: "user", content };
+      setMessages(prev => [...prev, userMessage]);
+      setInputValue("");
+      setIsTyping(true);
 
-    const userMessage: Message = {
-      role: "user",
-      content: inputValue,
-    };
-
-    // Add user message immediately
-    setMessages(prev => [...prev, userMessage]);
-    setInputValue("");
-    setIsTyping(true);
-
-    // Create user if we don't have one and we're in the landing page flow
-    if (preventNavigation && !localUserId) {
-      const newUserId = uuidv4();
-      const result = await createAnonUser(newUserId);
-      if (result.success && result.user) {
+      // Both /hi and the embedded form need ownership proof before their first chat.
+      let activeUserId = localUserId;
+      if (!activeUserId) {
+        const result = await createAnonUser(uuidv4());
+        if (!result.success || !result.user) {
+          throw new Error('Failed to create anonymous user');
+        }
+        activeUserId = result.user.id;
         setLocalUserId(result.user.id);
         setLocalUser(result.user);
-      } else {
-        console.error('Failed to create anonymous user');
-        setIsTyping(false);
-        setMessages(prev => [...prev, {
-          role: "assistant",
-          content: "I encountered an error. Please try again."
-        }]);
+      }
+
+      if (program) {
+        await handleProgramModification(userMessage, program);
         return;
       }
+      await handleInitialIntake(userMessage, activeUserId);
+    } catch (error) {
+      console.error('Failed to submit message:', error);
+      setIsTyping(false);
+      setMessages(prev => [...prev, {
+        role: "assistant",
+        content: "I encountered an error. Please try again."
+      }]);
+    } finally {
+      submissionInFlight.current = false;
     }
-
-    // If we have a program, handle as modification request
-    if (program) {
-      await handleProgramModification(userMessage, program);
-      return;
-    }
-
-    // If preventNavigation is true, handle the conversation in place
-    await handleInitialIntake(userMessage, localUserId);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -662,14 +670,9 @@ export const ConversationalInterface = forwardRef<ConversationalIntakeRef, Conve
     );
   };
 
-  // Expose the prefillAndSubmit me1d through the ref
   useImperativeHandle(ref, () => ({
     prefillAndSubmit: (message: string) => {
-      setInputValue(message);
-      // Use requestAnimationFrame to ensure the input value is set before submitting
-      requestAnimationFrame(() => {
-        handleSubmit({ preventDefault: () => {} } as React.FormEvent);
-      });
+      void handleSubmit({ preventDefault: () => {} } as React.FormEvent, message);
     }
   }));
 
@@ -743,10 +746,7 @@ export const ConversationalInterface = forwardRef<ConversationalIntakeRef, Conve
                       key={idx}
                       type="button"
                       onClick={() => {
-                        setInputValue(prompt.message);
-                        setTimeout(() => {
-                          handleSubmit({ preventDefault: () => {} } as React.FormEvent);
-                        }, 100);
+                        void handleSubmit({ preventDefault: () => {} } as React.FormEvent, prompt.message);
                       }}
                       className="px-4 py-2 bg-[#F8FAFC] hover:bg-[#FFE5E5] border border-[#E2E8F0] hover:border-[#FF6B6B] rounded-full text-sm text-[#475569] hover:text-[#0F172A] transition-all duration-200"
                     >
@@ -862,4 +862,4 @@ export const ConversationalInterface = forwardRef<ConversationalIntakeRef, Conve
   );
 });
 
-ConversationalInterface.displayName = 'ConversationalInterface'; 
+ConversationalInterface.displayName = 'ConversationalInterface';
