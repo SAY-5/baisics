@@ -23,16 +23,15 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.1",
-    "@auth/prisma-adapter": "^2.11.1",
+    "@auth/prisma-adapter": "2.11.3",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@headlessui/react": "^2.2.0",
-    "@next/third-parties": "^15.1.6",
+    "@next/third-parties": "15.5.25",
     "@prisma/client": "^5.22.0",
-    "@steipete/summarize": "^0.11.1",
     "@tailwindcss/typography": "^0.5.16",
-    "@types/nodemailer": "^7.0.4",
+    "@types/nodemailer": "^8.0.1",
     "@types/uuid": "^10.0.0",
     "@vercel/kv": "^3.0.0",
     "date-fns": "^4.1.0",
@@ -41,14 +40,14 @@
     "gray-matter": "^4.0.3",
     "html2canvas": "^1.4.1",
     "html5-qrcode": "^2.3.8",
-    "jspdf": "^2.5.2",
+    "jspdf": "4.2.1",
     "lucide-react": "^0.469.0",
-    "mammoth": "^1.11.0",
-    "nanoid": "^5.1.6",
-    "next": "15.1.11",
-    "next-auth": "^4.24.13",
+    "mammoth": "^1.12.2",
+    "nanoid": "^5.1.16",
+    "next": "15.5.25",
+    "next-auth": "4.24.15",
     "next-mdx-remote": "^6.0.0",
-    "nodemailer": "^7.0.11",
+    "nodemailer": "9.1.1",
     "prettier": "^3.4.2",
     "react": "^18.2.0",
     "react-confetti": "^6.1.0",
@@ -60,7 +59,7 @@
     "sonner": "^2.0.7",
     "stripe": "^17.5.0",
     "ts-node": "^10.9.2",
-    "uuid": "^11.0.2",
+    "uuid": "^11.1.1",
     "zod": "^3.23.8"
   },
   "prisma": {
@@ -73,13 +72,22 @@
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "eslint": "^8",
-    "eslint-config-next": "15.0.2",
-    "postcss": "^8",
+    "eslint-config-next": "15.5.25",
+    "postcss": "^8.5.28",
     "prisma": "^5.22.0",
     "tailwindcss": "^3.4.1",
     "typescript": "^5",
     "pg": "^8.20.0",
-    "vitest": "^2.1.0",
-    "jsdom": "28.0.0"
+    "vitest": "4.1.11",
+    "jsdom": "28.0.0",
+    "vite": "7.3.6"
+  },
+  "overrides": {
+    "@auth/core": "0.41.3",
+    "nodemailer": "$nodemailer",
+    "next": {
+      "postcss": "$postcss",
+      "sharp": "^0.35.4"
+    }
   }
 }
